@@ -12,7 +12,7 @@ let songs = [];
 try { songs = JSON.parse(localStorage.getItem(SONGS_KEY) || '[]'); } catch { songs = []; }
 const saveSongs = () => localStorage.setItem(SONGS_KEY, JSON.stringify(songs));
 
-const printOpts = { size: 65, front: 'dark', mirror: true, cut: true, base: appBaseUrl() };
+const printOpts = { size: 65, front: 'dark', mirror: true, cut: true, qr: 'spotify', base: appBaseUrl() };
 try { Object.assign(printOpts, JSON.parse(localStorage.getItem(PRINT_KEY) || '{}')); } catch { /* egal */ }
 const savePrint = () => localStorage.setItem(PRINT_KEY, JSON.stringify(printOpts));
 
@@ -76,13 +76,26 @@ function fillFromTrack(song, track, { overwrite = false } = {}) {
   else song.status = { s: 'ok', msg: song.yearCheck ? 'OK · Jahr prüfen' : 'OK' };
 }
 
+// Ohne Spotify-Anmeldung: Die öffentliche oEmbed-Schnittstelle liefert nur den Songtitel.
+async function fetchOembed(id) {
+  const res = await fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent(spotifyTrackUrl(id)));
+  if (!res.ok) { const e = new Error('oembed'); e.status = res.status; throw e; }
+  return res.json();
+}
+
+function fillFromOembed(song, data, { overwrite = false } = {}) {
+  if ((overwrite || !song.titel) && data.title) song.titel = cleanTitle(data.title);
+  const missing = [!song.interpret && 'Interpret', !/^\d{4}$/.test(song.jahr) && 'Jahr'].filter(Boolean);
+  song.status = { s: 'ok', msg: missing.length ? `OK · ${missing.join(' & ')} fehlt` : 'OK' };
+}
+
 // ---------------------------------------------------------------- Tabelle
 
 function statusHtml(song) {
   const id = extractSpotifyId(song.spotify);
   if (!id) return '<span class="st st-bad">Kein Spotify-Song-Link</span>';
   const st = song.status;
-  if (!st) return `<span class="st st-none">${sp.isLoggedIn() ? 'nicht geprüft' : 'nicht geprüft (nicht verbunden)'}</span>`;
+  if (!st) return '<span class="st st-none">nicht geprüft</span>';
   const cls = { ok: 'st-ok', bad: 'st-bad', wait: 'st-wait' }[st.s] || 'st-none';
   const icon = { ok: '✓ ', bad: '✗ ', wait: '… ' }[st.s] || '';
   return `<span class="st ${cls}">${icon}${escapeHtml(st.msg)}</span>`;
@@ -146,7 +159,7 @@ rowsEl.addEventListener('change', (e) => {
   const i = +input.closest('tr').dataset.i;
   const id = extractSpotifyId(input.value);
   if (id) { songs[i].spotify = spotifyTrackUrl(id); input.value = songs[i].spotify; saveSongs(); }
-  if (id && sp.isLoggedIn()) checkSongs([i]);
+  if (id) checkSongs([i]);
 });
 rowsEl.addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-act]');
@@ -160,8 +173,10 @@ rowsEl.addEventListener('click', (e) => {
       else toast('Erst einen Spotify-Link eintragen.');
       break;
     case 'check':
-      if (!sp.isLoggedIn()) { toast('Zum Prüfen erst mit Spotify verbinden.'); return; }
-      checkSongs([i], { overwrite: confirm('Titel, Interpret und Jahr mit den Spotify-Daten überschreiben?\n\nOK = überschreiben, Abbrechen = nur leere Felder füllen') });
+      if (!id) { toast('Erst einen Spotify-Link eintragen.'); return; }
+      checkSongs([i], { overwrite: confirm(sp.isLoggedIn()
+        ? 'Titel, Interpret und Jahr mit den Spotify-Daten überschreiben?\n\nOK = überschreiben, Abbrechen = nur leere Felder füllen'
+        : 'Titel mit dem Spotify-Titel überschreiben?\n\nOK = überschreiben, Abbrechen = nur leeres Feld füllen') });
       break;
     case 'qr':
       downloadQr(song);
@@ -178,7 +193,7 @@ rowsEl.addEventListener('click', (e) => {
 
 let checking = false;
 async function checkSongs(indexes, { overwrite = false } = {}) {
-  if (!sp.isLoggedIn()) { toast('Erst mit Spotify verbinden.'); return; }
+  const loggedIn = sp.isLoggedIn();
   const todo = indexes.filter((i) => extractSpotifyId(songs[i].spotify));
   todo.forEach((i) => { songs[i].status = { s: 'wait', msg: 'wird geprüft' }; updateRow(i); });
   let pos = 0;
@@ -186,12 +201,15 @@ async function checkSongs(indexes, { overwrite = false } = {}) {
     while (pos < todo.length) {
       const i = todo[pos++];
       const song = songs[i];
+      const id = extractSpotifyId(song.spotify);
       try {
-        const track = await sp.getTrack(extractSpotifyId(song.spotify));
-        fillFromTrack(song, track, { overwrite });
+        if (loggedIn) fillFromTrack(song, await sp.getTrack(id), { overwrite });
+        else fillFromOembed(song, await fetchOembed(id), { overwrite });
       } catch (e) {
-        song.status = { s: 'bad', msg: e.status === 404 || e.status === 400 ? 'Song nicht gefunden' : sp.explainError(e) };
-        if (e.status === 401 || e.status === 403) { pos = todo.length; }
+        // Ohne Anmeldung kommt „nicht gefunden“ ohne CORS-Header an und sieht aus wie ein Netzwerkfehler.
+        const notFound = e.status === 404 || e.status === 400 || (!loggedIn && !e.status && navigator.onLine);
+        song.status = { s: 'bad', msg: notFound ? 'Song nicht gefunden – Link prüfen' : loggedIn ? sp.explainError(e) : 'Keine Verbindung zu Spotify' };
+        if (loggedIn && (e.status === 401 || e.status === 403)) { pos = todo.length; }
       }
       updateRow(i);
       saveSongs();
@@ -204,7 +222,6 @@ async function checkSongs(indexes, { overwrite = false } = {}) {
 $('#btnCheckAll').addEventListener('click', async () => {
   if (checking) return;
   if (!songs.length) { toast('Noch keine Songs.'); return; }
-  if (!sp.isLoggedIn()) { toast('Zum Prüfen erst mit Spotify verbinden.'); return; }
   checking = true;
   const btn = $('#btnCheckAll');
   btn.disabled = true;
@@ -213,21 +230,26 @@ $('#btnCheckAll').addEventListener('click', async () => {
   checking = false;
   const bad = songs.filter((s) => s.status && s.status.s === 'bad').length;
   const check = songs.filter((s) => s.yearCheck).length;
-  toast(bad ? `${bad} Song(s) mit Problem – rot markiert.` : check ? `Fertig. ${check} Jahr(e) bitte prüfen (gelb).` : 'Alles in Ordnung.');
+  const noYear = songs.filter((s) => !/^\d{4}$/.test(s.jahr) || !s.interpret).length;
+  toast(bad ? `${bad} Song(s) mit Problem – rot markiert.`
+    : check ? `Fertig. ${check} Jahr(e) bitte prüfen (gelb).`
+    : noYear ? `Fertig. Bei ${noYear} Song(s) fehlen noch Interpret oder Jahr.` : 'Alles in Ordnung.');
 });
 
 // ---------------------------------------------------------------- Hinzufügen
 
 function parseBulkLine(line) {
-  const parts = line.split(/[;\t]/).map((s) => s.trim()).filter(Boolean);
-  if (parts.length <= 1) {
-    const id = extractSpotifyId(line);
+  const parts = line.split(/[;\t]/).map((s) => s.trim());
+  if (parts.filter(Boolean).length <= 1) {
+    const id = extractSpotifyId(line.replace(/[;\t]/g, ''));
     return id ? { spotify: spotifyTrackUrl(id) } : null;
   }
+  // Reihenfolge Jahr;Titel;Interpret;Link – Link und Jahr werden am Inhalt erkannt,
+  // die übrigen Felder (auch leere) sind Titel und Interpret.
   const song = {};
   const rest = [];
   for (const p of parts) {
-    const id = extractSpotifyId(p);
+    const id = p ? extractSpotifyId(p) : null;
     if (id && !song.spotify) song.spotify = spotifyTrackUrl(id);
     else if (/^(19|20)\d{2}$/.test(p) && !song.jahr) song.jahr = p;
     else rest.push(p);
@@ -251,7 +273,11 @@ $('#btnBulkAdd').addEventListener('click', async () => {
     for (const line of lines) {
       const plId = extractSpotifyPlaylistId(line);
       if (plId) {
-        if (!sp.isLoggedIn()) { toast('Für Playlists erst mit Spotify verbinden.'); skipped++; continue; }
+        if (!sp.isLoggedIn()) {
+          alert('Playlist-Links gehen nur mit Spotify-Verbindung.\n\nOhne Verbindung: Öffne die Playlist in der Spotify-App am Computer, markiere alle Songs (Strg/Cmd + A), kopiere sie (Strg/Cmd + C) und füge sie hier ein.');
+          skipped++;
+          continue;
+        }
         toast('Playlist wird geladen …');
         const tracks = await sp.getPlaylistTracks(plId);
         for (const tr of tracks) {
@@ -284,7 +310,7 @@ $('#btnBulkAdd').addEventListener('click', async () => {
   if (skipped) msg.push(`${skipped} Zeile(n) nicht erkannt`);
   toast(msg.join(', ') + '.');
   const unchecked = added.filter((i) => !songs[i].status && extractSpotifyId(songs[i].spotify));
-  if (unchecked.length && sp.isLoggedIn()) checkSongs(unchecked);
+  if (unchecked.length) checkSongs(unchecked);
 });
 
 $('#btnAddEmpty').addEventListener('click', () => {
@@ -392,7 +418,9 @@ function qrSvg(text) {
 }
 
 function cardUrl(song) {
-  return buildCardUrl(printOpts.base, { nr: song.nr, sp: extractSpotifyId(song.spotify), start: song.start });
+  const id = extractSpotifyId(song.spotify);
+  if (printOpts.qr !== 'app') return spotifyTrackUrl(id);
+  return buildCardUrl(printOpts.base, { nr: song.nr, sp: id, start: song.start });
 }
 
 async function downloadQr(song) {
@@ -519,6 +547,10 @@ function bindOpt(sel, key, parse = (v) => v, prop = 'value') {
 }
 bindOpt('#optSize', 'size', (v) => parseInt(v, 10));
 bindOpt('#optFront', 'front');
+bindOpt('#optQr', 'qr');
+const syncBaseVisibility = () => { $('#optBaseLabel').hidden = printOpts.qr !== 'app'; };
+$('#optQr').addEventListener('change', syncBaseVisibility);
+syncBaseVisibility();
 bindOpt('#optMirror', 'mirror', Boolean, 'checked');
 bindOpt('#optCut', 'cut', Boolean, 'checked');
 bindOpt('#optBase', 'base', (v) => {
@@ -534,11 +566,12 @@ function renderSpotifyBar() {
   const on = sp.isLoggedIn();
   $('#spDot').classList.toggle('on', on);
   const btn = $('#btnSpotify');
+  btn.hidden = false;
   if (!sp.isConfigured()) {
-    $('#spText').textContent = 'Spotify ist noch nicht eingerichtet (in der App unter Einstellungen).';
-    btn.textContent = 'Zur Einrichtung';
+    $('#spText').textContent = 'Ohne Spotify-Anmeldung wird der Songtitel ausgefüllt. Interpret und Jahr trägst du selbst ein.';
+    btn.hidden = true;
   } else if (!on) {
-    $('#spText').textContent = 'Nicht mit Spotify verbunden – Titel, Interpret und Jahr musst du dann selbst eintragen.';
+    $('#spText').textContent = 'Nicht verbunden: Nur der Songtitel wird ausgefüllt. Verbunden kommen auch Interpret und Jahr, und Playlists lassen sich übernehmen.';
     btn.textContent = 'Mit Spotify verbinden';
   } else {
     $('#spText').textContent = 'Mit Spotify verbunden';

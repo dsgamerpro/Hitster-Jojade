@@ -51,6 +51,11 @@
     <p class="status" id="status">Scanne die erste Karte</p>
     <p class="time" id="time" aria-live="off"></p>
 
+    <a class="sp-open" id="spOpen" href="#" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+      <span id="spOpenText">In Spotify abspielen</span>
+    </a>
+
     <div class="controls" id="controls" hidden>
       <button class="chip" id="btnRestart" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/></svg>
@@ -125,7 +130,7 @@
 
       <h3>Ein Zug</h3>
       <ol>
-        <li>Der DJ scannt die oberste Karte. Der Song startet, Titel und Interpret bleiben geheim.</li>
+        <li>Der DJ scannt die oberste Karte und startet den Song. Öffnet sich dabei Spotify, dreht der DJ das Handy sofort um, denn Spotify zeigt den Titel an.</li>
         <li>Die Person am Zug legt die Karte verdeckt an die Stelle ihrer Zeitleiste, an der sie das Jahr vermutet: davor, dazwischen oder danach.</li>
         <li>Karte umdrehen. Liegt sie richtig, bleibt sie liegen. Liegt sie falsch, kommt sie weg.</li>
         <li>Gleiches Jahr wie eine liegende Karte? Dann ist davor und danach beides richtig.</li>
@@ -153,7 +158,8 @@
       <ul>
         <li>Leg das Handy mit dem Display nach unten hin. Sperrbildschirm und Benachrichtigungen können sonst den Songtitel zeigen.</li>
         <li>Ein Bluetooth-Lautsprecher macht die Runde lauter.</li>
-        <li>Unter <i>Einstellungen</i> kannst du die Spielzeit pro Song begrenzen oder an einer zufälligen Stelle starten.</li>
+        <li>Am schnellsten scannst du mit der normalen Kamera-App: Steht im QR-Code der Spotify-Link, öffnet sich Spotify direkt.</li>
+        <li>Mit <i>Einstellungen → Direkt hier in der App</i> bleibt der Titel geheim, und du kannst die Spielzeit begrenzen oder an einer zufälligen Stelle starten (braucht Spotify Premium).</li>
       </ul>
     </div>
   </dialog>
@@ -162,6 +168,12 @@
   <dialog class="sheet" id="sheet-settings" aria-labelledby="settingsTitle">
     <header class="sheet-head"><h2 id="settingsTitle">Einstellungen</h2><button class="icon-btn" data-close aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
     <div class="sheet-body">
+      <fieldset class="field">
+        <legend>Abspielen über</legend>
+        <label class="opt"><input type="radio" name="playMode" value="app"><span>Spotify-App <small>Ohne Einrichtung, auch mit Spotify Free. Spotify zeigt den Titel an, also Handy umdrehen.</small></span></label>
+        <label class="opt"><input type="radio" name="playMode" value="direct"><span>Direkt hier in der App <small>Titel bleibt geheim. Braucht Spotify Premium und eine einmalige Einrichtung.</small></span></label>
+      </fieldset>
+
       <section class="sp-box" id="spBox">
         <div class="sp-row">
           <span class="sp-logo" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7 9.5c3.5-1 7.3-.7 10.2 1M7.6 12.6c2.8-.8 5.9-.5 8.3.9M8.3 15.5c2.2-.6 4.4-.4 6.3.7"/></svg></span>
@@ -196,6 +208,7 @@
         </details>
       </section>
 
+      <div id="directOpts">
       <fieldset class="field">
         <legend>Startpunkt</legend>
         <label class="opt"><input type="radio" name="startMode" value="card"><span>Wie auf der Karte <small>(Startzeit der Karte, sonst Anfang)</small></span></label>
@@ -215,7 +228,9 @@
         <legend>Nach dem Scannen</legend>
         <label class="opt"><input type="checkbox" name="autoplay"><span>Song sofort abspielen</span></label>
       </fieldset>
-      <p class="muted small">Die Musik kommt von Spotify. Ohne Internet geht es nicht. Blockiert das Handy den Ton, tippst du einmal auf die Platte.</p>
+      <p class="muted small">Blockiert das Handy den Ton, tippst du einmal auf die Platte.</p>
+      </div>
+      <p class="muted small">Die Musik kommt von Spotify. Ohne Internet geht es nicht.</p>
     </div>
   </dialog>
 

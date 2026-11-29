@@ -19,10 +19,10 @@
 
     <section class="panel steps">
       <ol>
-        <li><b>Songs sammeln</b>: Am schnellsten mit einer eigenen Spotify-Playlist. Füg den Playlist-Link unten ein. Einzelne Songs gehen auch: In Spotify bei „Teilen → Link kopieren“.</li>
-        <li><b>Mit Spotify verbinden</b>, dann füllen sich Titel, Interpret und Jahr von selbst. Ohne Verbindung trägst du sie von Hand ein.</li>
-        <li><b>Jahr prüfen!</b> Spotify kennt nur das Jahr des Albums. Bei Best-of-Alben und Remaster-Versionen ist das oft zu spät. Gelb markierte Jahre solltest du nachschauen.</li>
+        <li><b>Song-Links einfügen</b>: In Spotify bei einem Song „Teilen → Song-Link kopieren“. Schneller am Computer: In der Spotify-App alle Songs einer Playlist markieren (Strg/Cmd + A), kopieren (Strg/Cmd + C) und unten einfügen.</li>
+        <li><b>Titel kommt von selbst</b>, Interpret und Jahr trägst du ein. Das Jahr ist das Erscheinungsjahr des Songs, nicht das eines Best-of-Albums.</li>
         <li><b>Drucken</b>: beidseitig, an der langen Kante spiegeln. Oder lade einzelne QR-Codes herunter und gestalte die Karten selbst.</li>
+        <li><b>Spielen</b>: Karte mit der normalen Handy-Kamera oder in der App scannen, Spotify öffnet sich mit dem Song.</li>
       </ol>
     </section>
 
@@ -39,6 +39,7 @@
       <textarea id="bulkInput" rows="4" placeholder="https://open.spotify.com/playlist/…   (eigene Playlist)
 https://open.spotify.com/track/…   (ein Link pro Zeile)
 oder: 1985;Titel;Interpret;https://open.spotify.com/track/…"></textarea>
+      <p class="hint">Playlist-Links gehen nur mit Spotify-Verbindung. Ohne Verbindung: Songs der Playlist in der Spotify-App markieren und kopieren.</p>
       <div class="bar">
         <button class="btn primary" id="btnBulkAdd" type="button">Hinzufügen</button>
         <button class="btn" id="btnAddEmpty" type="button">+ Leere Zeile</button>
@@ -49,7 +50,7 @@ oder: 1985;Titel;Interpret;https://open.spotify.com/track/…"></textarea>
       <div class="panel-head">
         <h2>Deine Songs <span class="count" id="songCount"></span></h2>
         <div class="bar">
-          <button class="btn" id="btnCheckAll" type="button">Alle prüfen &amp; ausfüllen</button>
+          <button class="btn" id="btnCheckAll" type="button">Alle prüfen &amp; Titel holen</button>
           <label class="btn" for="csvInput">CSV importieren</label>
           <input type="file" id="csvInput" accept=".csv,text/csv,text/plain" hidden>
           <button class="btn" id="btnExport" type="button">songs.csv speichern</button>
@@ -89,6 +90,12 @@ oder: 1985;Titel;Interpret;https://open.spotify.com/track/…"></textarea>
             <option value="70">7 cm</option>
           </select>
         </label>
+        <label>QR-Code enthält
+          <select id="optQr">
+            <option value="spotify" selected>Spotify-Link (Kamera öffnet direkt Spotify)</option>
+            <option value="app">App-Link (öffnet zuerst diese App)</option>
+          </select>
+        </label>
         <label>Vorderseite
           <select id="optFront">
             <option value="dark" selected>Dunkel</option>
@@ -97,9 +104,10 @@ oder: 1985;Titel;Interpret;https://open.spotify.com/track/…"></textarea>
         </label>
         <label class="check"><input type="checkbox" id="optMirror" checked> Rückseiten für beidseitigen Druck spiegeln</label>
         <label class="check"><input type="checkbox" id="optCut" checked> Schnittlinien</label>
-        <label class="wide">App-Adresse im QR-Code
+        <label class="wide" id="optBaseLabel">App-Adresse im QR-Code
           <input type="url" id="optBase" spellcheck="false">
         </label>
+        <p class="hint wide">Mit <b>App-Link</b> kannst du später Songs über songs.csv austauschen, ohne neu zu drucken. Die Startzeit gilt auch nur für App-Links.</p>
       </div>
       <div class="bar">
         <button class="btn primary" id="btnPrint" type="button">Karten drucken</button>
