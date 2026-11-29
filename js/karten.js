@@ -1,8 +1,8 @@
 import {
   appBaseUrl, buildCardUrl, extractSpotifyId, extractSpotifyPlaylistId, spotifyTrackUrl,
   parseSongsCsv, songsToCsv, loadScript, escapeHtml, QRGEN_URL,
-} from './common.js?v=6';
-import * as sp from './spotify.js?v=6';
+} from './common.js?v=7';
+import * as sp from './spotify.js?v=7';
 
 const $ = (s) => document.querySelector(s);
 const SONGS_KEY = 'jojade.songs';
@@ -422,7 +422,7 @@ function qrSvg(text) {
 
 function cardUrl(song) {
   const id = extractSpotifyId(song.spotify);
-  // Immer der App-Link: Auch die normale Handy-Kamera öffnet damit Jojade, nicht Spotify.
+  // Immer der App-Link: Auch die normale Handy-Kamera öffnet damit die App, nicht Spotify.
   return buildCardUrl(printOpts.base, { nr: song.nr, sp: id, start: song.start });
 }
 
@@ -444,7 +444,7 @@ async function downloadQr(song) {
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
   }
-  canvas.toBlob((blob) => download(`jojade-karte-${String(song.nr).padStart(3, '0')}.png`, blob), 'image/png');
+  canvas.toBlob((blob) => download(`jecke-hits-karte-${String(song.nr).padStart(3, '0')}.png`, blob), 'image/png');
 }
 
 const DECADE_COLORS = {
@@ -465,7 +465,7 @@ function fitClass(text, a, b) {
 
 function frontCard(song) {
   return `<div class="card front ${printOpts.front}" style="--c:${printOpts.size}mm">
-    <div class="f-brand">JOJADE<small>KARNEVAL EDITION</small></div>
+    <div class="f-brand">JECKE HITS<small>JOJADE-KARNEVAL EDITION</small></div>
     <div class="f-qr">${qrSvg(cardUrl(song))}</div>
     <div class="f-nr">Nr. ${escapeHtml(song.nr)}</div>
   </div>`;

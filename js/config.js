@@ -1,4 +1,4 @@
-// Spotify-Einstellungen für Jojade.
+// Spotify-Einstellungen für Jecke Hits (Jojade-Karneval Edition).
 //
 // Trag hier die Client ID deiner Spotify-App ein (developer.spotify.com/dashboard).
 // Die Client ID ist kein Geheimnis und darf öffentlich im Repo stehen.

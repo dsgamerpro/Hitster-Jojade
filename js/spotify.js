@@ -1,7 +1,7 @@
 // Spotify-Anbindung ohne eigenen Server: Login per Authorization Code + PKCE,
 // Web API für Wiedergabe und Songdaten, Web Playback SDK für Musik direkt im Browser.
-import { SPOTIFY_CLIENT_ID } from './config.js?v=6';
-import { loadScript, sleep } from './common.js?v=6';
+import { SPOTIFY_CLIENT_ID } from './config.js?v=7';
+import { loadScript, sleep } from './common.js?v=7';
 
 const LS_TOKEN = 'jojade.spotify.token';
 const LS_CLIENT = 'jojade.spotify.clientId';
@@ -212,7 +212,7 @@ export let sdkProblem = '';
  * Startet den Spotify-Player im Browser. Liefert die Geräte-ID, sobald er bereit ist.
  * onState bekommt jede Zustandsänderung, onAutoplayFailed meldet blockierten Ton.
  */
-export function initSdk({ name = 'Jojade', onState, onAutoplayFailed } = {}) {
+export function initSdk({ name = 'Jecke Hits', onState, onAutoplayFailed } = {}) {
   if (sdkPromise) return sdkPromise;
   sdkPromise = new Promise((resolve, reject) => {
     const fail = (msg) => { sdkProblem = msg; reject(new SpotifyError(msg)); };

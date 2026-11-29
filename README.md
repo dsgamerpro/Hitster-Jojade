@@ -1,4 +1,4 @@
-# Jojade – Karneval Edition 🎉
+# Jecke Hits – Jojade-Karneval Edition 🎉
 
 Ein Musik-Kartenspiel fürs Handy im Stil des Kölner Karnevals: Karte scannen, Song hören, Erscheinungsjahr schätzen und die Karte richtig in die eigene Zeitleiste legen. Wer zuerst 10 Karten richtig liegen hat, gewinnt. Kölle Alaaf!
 
@@ -42,7 +42,7 @@ Die App nutzt eine eigene Spotify-Developer-App. Die Client ID steht in [`js/con
 https://dsgamerpro.github.io/Hitster-Jojade/#k=12&sp=<Spotify-Track-ID>&s=30
 ```
 
-`k` ist die Kartennummer, `sp` die Spotify-Track-ID, `s` eine optionale Startzeit in Sekunden. Mit der normalen Kamera-App gescannt, öffnet der Link Jojade. Die App liest außerdem normale Spotify-Song-Links (`https://open.spotify.com/track/…`) und spielt sie ebenfalls direkt ab.
+`k` ist die Kartennummer, `sp` die Spotify-Track-ID, `s` eine optionale Startzeit in Sekunden. Mit der normalen Kamera-App gescannt, öffnet der Link die App. Die App liest außerdem normale Spotify-Song-Links (`https://open.spotify.com/track/…`) und spielt sie ebenfalls direkt ab.
 
 ### Songs austauschen ohne neu zu drucken
 
@@ -57,4 +57,4 @@ nr;jahr;titel;interpret;spotify;start
 
 Reine statische Seite ohne Server, gehostet über GitHub Pages aus dem Branch `main`. Spotify-Login per Authorization Code mit PKCE, Wiedergabe über die Spotify Web API und das Web Playback SDK. QR-Codes werden mit dem eingebauten `BarcodeDetector` gelesen, auf dem iPhone mit [jsQR](https://github.com/cozmo/jsQR). Die Karten-QR-Codes erzeugt [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator).
 
-GitHub Pages lässt Browser Dateien 10 Minuten zwischenspeichern. Deshalb hängt an allen CSS-, JS- und Icon-Verweisen eine Versionsnummer (`?v=6`). Bei jeder Änderung überall um eins erhöhen, dann laden Handys sofort die neuen Dateien.
+GitHub Pages lässt Browser Dateien 10 Minuten zwischenspeichern. Deshalb hängt an allen CSS-, JS- und Icon-Verweisen eine Versionsnummer (`?v=7`). Bei jeder Änderung überall um eins erhöhen, dann laden Handys sofort die neuen Dateien.

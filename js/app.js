@@ -1,6 +1,6 @@
-import { parseCard, parseSongsCsv, extractSpotifyId, parseTime, formatTime, spotifyTrackUrl, sleep } from './common.js?v=6';
-import * as sp from './spotify.js?v=6';
-import { Scanner, decodeImageFile } from './scanner.js?v=6';
+import { parseCard, parseSongsCsv, extractSpotifyId, parseTime, formatTime, spotifyTrackUrl, sleep } from './common.js?v=7';
+import * as sp from './spotify.js?v=7';
+import { Scanner, decodeImageFile } from './scanner.js?v=7';
 
 const $ = (s) => document.querySelector(s);
 const el = {
@@ -91,7 +91,7 @@ let limitOff = false;
 let timeUp = false;
 
 const sdkHandlers = {
-  name: 'Jojade Karneval',
+  name: 'Jecke Hits',
   onState: (s) => {
     if (target && target.type === 'sdk' && current && s) applyState(normalizeSdk(s));
   },
