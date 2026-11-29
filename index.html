@@ -12,11 +12,11 @@
   <meta name="description" content="Jecke Hits – Jojade-Karneval Edition: Karte scannen, Song hören, Jahr erraten. Kölle Alaaf!">
   <title>Jecke Hits – Jojade-Karneval Edition</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg?v=8" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=8">
-  <link rel="stylesheet" href="css/app.css?v=8">
-  <script type="module" src="js/app.js?v=8"></script>
-  <script type="module" src="js/deko.js?v=8"></script>
+  <link rel="icon" href="icons/icon.svg?v=9" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=9">
+  <link rel="stylesheet" href="css/app.css?v=9">
+  <script type="module" src="js/app.js?v=9"></script>
+  <script type="module" src="js/deko.js?v=9"></script>
 </head>
 <body>
   <!-- Deko: Wimpelkette (wird von js/deko.js gebaut), Konfetti, Kölner Rhein-Panorama -->
@@ -209,6 +209,11 @@
           <button class="chip small-chip" id="btnDevices" type="button">Geräte suchen</button>
           <p class="muted small">„Dieses Handy“ spielt direkt in der App. Für die Spotify-App oder einen Lautsprecher: Spotify dort kurz öffnen, „Geräte suchen“ tippen und auswählen.</p>
         </fieldset>
+
+        <div class="sp-forget" id="spForget" hidden>
+          <p class="small"><b>Falsches Spotify-Konto verbunden?</b><br><span class="muted">Lösch die Verbindung. Danach meldest du dich bei Spotify komplett neu an und kannst ein anderes Konto wählen.</span></p>
+          <button class="chip danger-chip" id="btnForget" type="button">Spotify-Verbindung löschen</button>
+        </div>
       </section>
 
       <fieldset class="field">

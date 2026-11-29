@@ -1,11 +1,12 @@
 // Spotify-Anbindung ohne eigenen Server: Login per Authorization Code + PKCE,
 // Web API für Wiedergabe und Songdaten, Web Playback SDK für Musik direkt im Browser.
-import { SPOTIFY_CLIENT_ID } from './config.js?v=8';
-import { loadScript, sleep } from './common.js?v=8';
+import { SPOTIFY_CLIENT_ID } from './config.js?v=9';
+import { loadScript, sleep } from './common.js?v=9';
 
 const LS_TOKEN = 'jojade.spotify.token';
 const LS_CLIENT = 'jojade.spotify.clientId';
 const LS_PKCE = 'jojade.spotify.pkce';
+const LS_FRESH = 'jojade.spotify.fresh'; // nach „Verbindung löschen“: nächste Anmeldung komplett neu
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
 const SDK_URL = 'https://sdk.scdn.co/spotify-player.js';
 
@@ -61,6 +62,22 @@ export function logout() {
   localStorage.removeItem(LS_TOKEN);
 }
 
+/**
+ * Verbindung zum Spotify-Konto komplett löschen (z. B. falsches Konto verbunden).
+ * Die nächste Anmeldung meldet Spotify im Browser erst ab und zeigt dann die
+ * Anmeldung mit Kontoauswahl, damit niemand automatisch wieder im alten Konto landet.
+ */
+export function forgetConnection() {
+  localStorage.removeItem(LS_TOKEN);
+  localStorage.removeItem(LS_PKCE);
+  localStorage.setItem(LS_FRESH, '1');
+  trackCache.clear();
+}
+
+export function needsFreshLogin() {
+  return localStorage.getItem(LS_FRESH) === '1';
+}
+
 function randomString(len) {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
   const bytes = crypto.getRandomValues(new Uint8Array(len));
@@ -87,7 +104,12 @@ export async function login(returnTo = '') {
     scope: SCOPES,
     state,
   });
-  location.assign('https://accounts.spotify.com/authorize?' + params.toString());
+  const authorizeUrl = 'https://accounts.spotify.com/authorize?' + params.toString();
+  if (!needsFreshLogin()) { location.assign(authorizeUrl); return; }
+  // Komplett neu: Spotify zeigt die Kontoauswahl, vorher wird Spotify in diesem Browser abgemeldet.
+  params.set('show_dialog', 'true');
+  const freshUrl = 'https://accounts.spotify.com/authorize?' + params.toString();
+  location.assign('https://accounts.spotify.com/logout?continue=' + encodeURIComponent(freshUrl));
 }
 
 /**
@@ -127,6 +149,7 @@ export async function handleRedirect() {
     granted_at: Date.now(),
     client_id: getClientId(),
   });
+  localStorage.removeItem(LS_FRESH);
   return { ok: true, returnTo: saved.returnTo || '' };
 }
 

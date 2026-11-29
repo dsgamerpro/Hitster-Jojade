@@ -29,6 +29,7 @@ Die App nutzt eine eigene Spotify-Developer-App. Die Client ID steht in [`js/con
 - Zum Abspielen braucht das angemeldete Konto **Spotify Premium**.
 - Nur Konten, die im [Spotify-Developer-Dashboard](https://developer.spotify.com/dashboard) unter **User Management** eingetragen sind, können sich verbinden (höchstens 5).
 - Nach 6 Monaten will Spotify eine neue Anmeldung. Einfach nochmal verbinden.
+- **Falsches Konto verbunden?** In der App unter *Einstellungen → Spotify-Verbindung löschen* (oder auf der Karten-Seite „Verbindung löschen“). Beim nächsten Verbinden meldet die App Spotify im Browser ab und zeigt die Anmeldung mit Kontoauswahl, sodass man sich komplett neu anmelden kann.
 
 ## Karten erstellen
 
@@ -57,4 +58,4 @@ nr;jahr;titel;interpret;spotify;start
 
 Reine statische Seite ohne Server, gehostet über GitHub Pages aus dem Branch `main`. Spotify-Login per Authorization Code mit PKCE, Wiedergabe über die Spotify Web API und das Web Playback SDK. QR-Codes werden mit dem eingebauten `BarcodeDetector` gelesen, auf dem iPhone mit [jsQR](https://github.com/cozmo/jsQR). Die Karten-QR-Codes erzeugt [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator).
 
-GitHub Pages lässt Browser Dateien 10 Minuten zwischenspeichern. Deshalb hängt an allen CSS-, JS- und Icon-Verweisen eine Versionsnummer (`?v=8`). Bei jeder Änderung überall um eins erhöhen, dann laden Handys sofort die neuen Dateien.
+GitHub Pages lässt Browser Dateien 10 Minuten zwischenspeichern. Deshalb hängt an allen CSS-, JS- und Icon-Verweisen eine Versionsnummer (`?v=9`). Bei jeder Änderung überall um eins erhöhen, dann laden Handys sofort die neuen Dateien.

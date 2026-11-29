@@ -1,6 +1,6 @@
-import { parseCard, parseSongsCsv, extractSpotifyId, parseTime, formatTime, spotifyTrackUrl, sleep } from './common.js?v=8';
-import * as sp from './spotify.js?v=8';
-import { Scanner, decodeImageFile } from './scanner.js?v=8';
+import { parseCard, parseSongsCsv, extractSpotifyId, parseTime, formatTime, spotifyTrackUrl, sleep } from './common.js?v=9';
+import * as sp from './spotify.js?v=9';
+import { Scanner, decodeImageFile } from './scanner.js?v=9';
 
 const $ = (s) => document.querySelector(s);
 const el = {
@@ -403,7 +403,8 @@ const VIEWS = {
 function setView(v) {
   if (v === 'idle' && !ready()) v = 'login';
   view = v;
-  const cfg = VIEWS[v];
+  let cfg = VIEWS[v];
+  if (v === 'login' && sp.needsFreshLogin()) cfg = { ...cfg, kicker: 'Neu anmelden', status: 'Melde dich mit dem richtigen Spotify-Konto an' };
   el.turntable.dataset.state = v === 'ready' ? 'tap' : v;
   el.kicker.textContent = cfg.kicker;
   el.status.textContent = v === 'playing' && target && target.type === 'remote' ? `Läuft auf „${target.name}“` : cfg.status;
@@ -710,6 +711,8 @@ const spEl = {
   deviceField: $('#deviceField'),
   deviceList: $('#deviceList'),
   btnDevices: $('#btnDevices'),
+  forget: $('#spForget'),
+  btnForget: $('#btnForget'),
 };
 
 const DEVICE_TYPES = { Smartphone: 'Handy', Computer: 'Computer', Speaker: 'Lautsprecher', TV: 'Fernseher', Tablet: 'Tablet', CastAudio: 'Cast-Lautsprecher', CastVideo: 'Chromecast', AVR: 'Receiver', STB: 'TV-Box', GameConsole: 'Spielkonsole', Automobile: 'Auto' };
@@ -728,13 +731,16 @@ async function loadProfile() {
 function renderSpotifySection(opts = {}) {
   syncSettingsForm();
   if (!sp.isLoggedIn()) {
-    spEl.status.textContent = 'Nicht verbunden';
-    spEl.connect.textContent = 'Verbinden';
+    spEl.status.textContent = sp.needsFreshLogin() ? 'Verbindung gelöscht – bitte neu anmelden' : 'Nicht verbunden';
+    spEl.connect.textContent = sp.needsFreshLogin() ? 'Neu anmelden' : 'Verbinden';
+    spEl.connect.hidden = false;
     spEl.deviceField.hidden = true;
+    spEl.forget.hidden = true;
   } else {
     spEl.status.textContent = profile && profile.display_name ? `Verbunden als ${profile.display_name}` : 'Verbunden';
-    spEl.connect.textContent = 'Abmelden';
+    spEl.connect.hidden = true;
     spEl.deviceField.hidden = false;
+    spEl.forget.hidden = false;
     renderDevices();
     refreshDevices();
   }
@@ -788,14 +794,27 @@ async function refreshDevices() {
 
 spEl.btnDevices.addEventListener('click', refreshDevices);
 spEl.connect.addEventListener('click', () => {
-  if (!sp.isLoggedIn()) { sp.login().catch((e) => toast(e.message)); return; }
-  if (confirm('Von Spotify abmelden?')) {
-    sp.logout();
-    if (sp.sdkPlayer) sp.sdkPlayer.disconnect();
-    profile = null;
-    location.reload();
-  }
+  if (!sp.isLoggedIn()) sp.login().catch((e) => toast(e.message));
 });
+
+/** Verbindung zum Spotify-Konto löschen – danach komplett neue Anmeldung mit Kontoauswahl. */
+async function forgetSpotify() {
+  const who = profile && (profile.display_name || profile.id);
+  const ok = confirm(
+    `Spotify-Verbindung${who ? ` mit „${who}“` : ''} löschen?\n\n`
+    + 'Danach meldest du dich bei Spotify komplett neu an und kannst ein anderes Konto wählen.',
+  );
+  if (!ok) return;
+  if (current && view === 'playing') await pausePlayback().catch(() => {});
+  try { if (sp.sdkPlayer) sp.sdkPlayer.disconnect(); } catch { /* egal */ }
+  sp.forgetConnection();
+  settings.device = 'browser';
+  saveSettings();
+  localStorage.removeItem('jojade.pendingCard');
+  sessionStorage.setItem('jojade.toast', 'Spotify-Verbindung gelöscht. Tippe auf „Mit Spotify verbinden“ und melde dich neu an.');
+  location.reload();
+}
+spEl.btnForget.addEventListener('click', forgetSpotify);
 
 // ---------------------------------------------------------------- Spieler & Tokens
 
@@ -900,6 +919,8 @@ modeSelect.addEventListener('change', () => {
   if (r && r.ok && r.returnTo) { location.replace(r.returnTo); return; }
   setView('idle');
   if (r && r.ok) { toast('Kölle Alaaf! Spotify ist verbunden.'); confetti(el.turntable, 70); }
+  const note = sessionStorage.getItem('jojade.toast');
+  if (note) { sessionStorage.removeItem('jojade.toast'); setTimeout(() => toast(note), 300); }
   if (sp.isLoggedIn()) {
     loadProfile();
     if (settings.device === 'browser' || !settings.device) startSdk().catch(() => {});

@@ -1,8 +1,8 @@
 import {
   appBaseUrl, buildCardUrl, extractSpotifyId, extractSpotifyPlaylistId, spotifyTrackUrl,
   parseSongsCsv, songsToCsv, loadScript, escapeHtml, QRGEN_URL,
-} from './common.js?v=8';
-import * as sp from './spotify.js?v=8';
+} from './common.js?v=9';
+import * as sp from './spotify.js?v=9';
 
 const $ = (s) => document.querySelector(s);
 const SONGS_KEY = 'jojade.songs';
@@ -561,6 +561,7 @@ bindOpt('#optBase', 'base', (v) => {
 
 // ---------------------------------------------------------------- Spotify-Verbindung
 
+let spName = '';
 function renderSpotifyBar() {
   const on = sp.isLoggedIn();
   $('#spDot').classList.toggle('on', on);
@@ -570,12 +571,16 @@ function renderSpotifyBar() {
     $('#spText').textContent = 'Ohne Spotify-Anmeldung wird der Songtitel ausgefüllt. Interpret und Jahr trägst du selbst ein.';
     btn.hidden = true;
   } else if (!on) {
-    $('#spText').textContent = 'Nicht verbunden: Nur der Songtitel wird ausgefüllt. Verbunden kommen auch Interpret und Jahr, und Playlists lassen sich übernehmen.';
-    btn.textContent = 'Mit Spotify verbinden';
+    $('#spText').textContent = sp.needsFreshLogin()
+      ? 'Verbindung gelöscht: Beim nächsten Verbinden meldest du dich bei Spotify komplett neu an.'
+      : 'Nicht verbunden: Nur der Songtitel wird ausgefüllt. Verbunden kommen auch Interpret und Jahr, und Playlists lassen sich übernehmen.';
+    btn.textContent = sp.needsFreshLogin() ? 'Neu anmelden' : 'Mit Spotify verbinden';
+    btn.classList.remove('danger');
   } else {
     $('#spText').textContent = 'Mit Spotify verbunden';
-    btn.textContent = 'Abmelden';
-    sp.api('/me').then((me) => { $('#spText').textContent = `Mit Spotify verbunden als ${me.display_name || me.id}`; }).catch((e) => {
+    btn.textContent = 'Verbindung löschen';
+    btn.classList.add('danger');
+    sp.api('/me').then((me) => { spName = me.display_name || me.id; $('#spText').textContent = `Mit Spotify verbunden als ${spName}`; }).catch((e) => {
       $('#spText').textContent = sp.explainError(e);
       if (!sp.isLoggedIn()) renderSpotifyBar();
     });
@@ -584,7 +589,9 @@ function renderSpotifyBar() {
 $('#btnSpotify').addEventListener('click', () => {
   if (!sp.isConfigured()) { location.href = './'; return; }
   if (!sp.isLoggedIn()) { sp.login('karten.html').catch((e) => toast(e.message)); return; }
-  if (confirm('Von Spotify abmelden?')) { sp.logout(); renderSpotifyBar(); renderTable(); }
+  const ok = confirm(`Spotify-Verbindung${spName ? ` mit „${spName}“` : ''} löschen?\n\n`
+    + 'Danach meldest du dich bei Spotify komplett neu an und kannst ein anderes Konto wählen.');
+  if (ok) { sp.forgetConnection(); spName = ''; renderSpotifyBar(); renderTable(); toast('Spotify-Verbindung gelöscht.'); }
 });
 
 renderSpotifyBar();
