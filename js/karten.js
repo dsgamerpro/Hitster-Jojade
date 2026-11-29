@@ -1,8 +1,8 @@
 import {
   appBaseUrl, buildCardUrl, extractSpotifyId, extractSpotifyPlaylistId, spotifyTrackUrl,
   parseSongsCsv, songsToCsv, loadScript, escapeHtml, QRGEN_URL,
-} from './common.js?v=4';
-import * as sp from './spotify.js?v=4';
+} from './common.js?v=5';
+import * as sp from './spotify.js?v=5';
 
 const $ = (s) => document.querySelector(s);
 const SONGS_KEY = 'jojade.songs';
@@ -12,8 +12,11 @@ let songs = [];
 try { songs = JSON.parse(localStorage.getItem(SONGS_KEY) || '[]'); } catch { songs = []; }
 const saveSongs = () => localStorage.setItem(SONGS_KEY, JSON.stringify(songs));
 
-const printOpts = { size: 65, front: 'dark', mirror: true, cut: true, qr: 'spotify', base: appBaseUrl() };
+const printOpts = { size: 65, front: 'red', mirror: true, cut: true, base: appBaseUrl() };
 try { Object.assign(printOpts, JSON.parse(localStorage.getItem(PRINT_KEY) || '{}')); } catch { /* egal */ }
+// Werte aus älteren Versionen umstellen
+if (!['red', 'white'].includes(printOpts.front)) printOpts.front = printOpts.front === 'light' ? 'white' : 'red';
+delete printOpts.qr;
 const savePrint = () => localStorage.setItem(PRINT_KEY, JSON.stringify(printOpts));
 
 const rowsEl = $('#songRows');
@@ -419,7 +422,7 @@ function qrSvg(text) {
 
 function cardUrl(song) {
   const id = extractSpotifyId(song.spotify);
-  if (printOpts.qr !== 'app') return spotifyTrackUrl(id);
+  // Immer der App-Link: Auch die normale Handy-Kamera öffnet damit Jojade, nicht Spotify.
   return buildCardUrl(printOpts.base, { nr: song.nr, sp: id, start: song.start });
 }
 
@@ -462,14 +465,14 @@ function fitClass(text, a, b) {
 
 function frontCard(song) {
   return `<div class="card front ${printOpts.front}" style="--c:${printOpts.size}mm">
-    <div class="f-brand">JOJADE</div>
+    <div class="f-brand">JOJADE<small>KARNEVAL EDITION</small></div>
     <div class="f-qr">${qrSvg(cardUrl(song))}</div>
     <div class="f-nr">Nr. ${escapeHtml(song.nr)}</div>
   </div>`;
 }
 
 function backCard(song) {
-  return `<div class="card back" style="--c:${printOpts.size}mm;--bg:${colorFor(song.jahr)}">
+  return `<div class="card back" style="--c:${printOpts.size}mm;--bg-card:${colorFor(song.jahr)}">
     <div class="b-artist${fitClass(song.interpret, 26, 42)}">${escapeHtml(song.interpret)}</div>
     <div class="b-year">${escapeHtml(song.jahr || '????')}</div>
     <div class="b-title${fitClass(song.titel, 28, 46)}">${escapeHtml(song.titel)}</div>
@@ -547,10 +550,6 @@ function bindOpt(sel, key, parse = (v) => v, prop = 'value') {
 }
 bindOpt('#optSize', 'size', (v) => parseInt(v, 10));
 bindOpt('#optFront', 'front');
-bindOpt('#optQr', 'qr');
-const syncBaseVisibility = () => { $('#optBaseLabel').hidden = printOpts.qr !== 'app'; };
-$('#optQr').addEventListener('change', syncBaseVisibility);
-syncBaseVisibility();
 bindOpt('#optMirror', 'mirror', Boolean, 'checked');
 bindOpt('#optCut', 'cut', Boolean, 'checked');
 bindOpt('#optBase', 'base', (v) => {

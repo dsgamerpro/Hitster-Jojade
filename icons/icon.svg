@@ -1,10 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#120e1f"/>
-  <circle cx="256" cy="256" r="196" fill="#0b0a10"/>
-  <circle cx="256" cy="256" r="196" fill="none" stroke="#ff5d73" stroke-width="10"/>
-  <circle cx="256" cy="256" r="160" fill="none" stroke="#1d1a29" stroke-width="6"/>
-  <circle cx="256" cy="256" r="130" fill="none" stroke="#1d1a29" stroke-width="6"/>
-  <circle cx="256" cy="256" r="100" fill="none" stroke="#1d1a29" stroke-width="6"/>
-  <circle cx="256" cy="256" r="72" fill="#ffc94d"/>
-  <circle cx="256" cy="256" r="14" fill="#120e1f"/>
+  <rect width="512" height="512" rx="112" fill="#d7001e"/>
+  <circle cx="96" cy="104" r="10" fill="#f4b400"/>
+  <circle cx="420" cy="96" r="8" fill="#ffffff"/>
+  <circle cx="430" cy="414" r="10" fill="#f4b400"/>
+  <circle cx="86" cy="420" r="8" fill="#ffffff"/>
+  <circle cx="256" cy="256" r="184" fill="#161316"/>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#2a252a" stroke-width="6"/>
+  <circle cx="256" cy="256" r="120" fill="none" stroke="#2a252a" stroke-width="6"/>
+  <circle cx="256" cy="256" r="76" fill="#ffffff"/>
+  <circle cx="256" cy="256" r="58" fill="#d7001e"/>
+  <circle cx="256" cy="256" r="12" fill="#ffffff"/>
 </svg>

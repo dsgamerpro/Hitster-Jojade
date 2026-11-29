@@ -1,12 +1,13 @@
-import { parseCard, parseSongsCsv, extractSpotifyId, parseTime, formatTime, spotifyTrackUrl, sleep } from './common.js?v=4';
-import * as sp from './spotify.js?v=4';
-import { Scanner, decodeImageFile } from './scanner.js?v=4';
+import { parseCard, parseSongsCsv, extractSpotifyId, parseTime, formatTime, spotifyTrackUrl, sleep } from './common.js?v=5';
+import * as sp from './spotify.js?v=5';
+import { Scanner, decodeImageFile } from './scanner.js?v=5';
 
 const $ = (s) => document.querySelector(s);
 const el = {
   turntable: $('#turntable'),
   vinyl: $('#vinyl'),
   labelText: $('#labelText'),
+  kicker: $('#kicker'),
   status: $('#status'),
   time: $('#time'),
   controls: $('#controls'),
@@ -29,23 +30,17 @@ const el = {
   manualForm: $('#manualForm'),
   manualInput: $('#manualInput'),
   toast: $('#toast'),
-  spOpen: $('#spOpen'),
-  spOpenText: $('#spOpenText'),
 };
 
 // ---------------------------------------------------------------- Einstellungen
 
 const SETTINGS_KEY = 'jojade.settings';
-// playMode: 'app' = Song in der Spotify-App öffnen (ohne Einrichtung),
-//           'direct' = Song direkt hier abspielen, Titel bleibt geheim (Premium + Client ID)
-const settings = { playMode: 'app', startMode: 'card', stopAfter: 0, autoplay: true, device: 'browser' };
+const settings = { startMode: 'card', stopAfter: 0, autoplay: true, device: 'browser' };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch { /* egal */ }
+delete settings.playMode; // alte Einstellung aus früheren Versionen
 const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-const directMode = () => settings.playMode === 'direct';
 
-const IS_ANDROID = /Android/i.test(navigator.userAgent);
-const IS_MOBILE = IS_ANDROID || /iPhone|iPad|iPod/i.test(navigator.userAgent)
-  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const ready = () => sp.isConfigured() && sp.isLoggedIn();
 
 // ---------------------------------------------------------------- Songliste (songs.csv)
 // Optional: Steht eine Kartennummer in songs.csv, gilt der Spotify-Link dort. So lassen sich
@@ -76,7 +71,7 @@ async function resolveCard(card) {
   return { k: card.k, sp: id, s, info: entry };
 }
 
-// ---------------------------------------------------------------- Wiedergabe
+// ---------------------------------------------------------------- Wiedergabe über Spotify
 
 let current = null; // { k, sp, s, info, startPos }
 let view = 'idle';
@@ -96,7 +91,7 @@ let limitOff = false;
 let timeUp = false;
 
 const sdkHandlers = {
-  name: 'Jojade',
+  name: 'Jojade Karneval',
   onState: (s) => {
     if (target && target.type === 'sdk' && current && s) applyState(normalizeSdk(s));
   },
@@ -327,7 +322,7 @@ async function resumePlayback() {
       await sp.api('/me/player/play', { method: 'PUT', query: { device_id: target.id } });
     }
     if (!hasPlayed) armWatch();
-    if (!pollTimer || view === 'playing') startPolling();
+    startPolling();
   } catch (e) {
     if (e.status !== 403) handlePlaybackError(e);
   }
@@ -351,44 +346,9 @@ async function restart() {
   }
 }
 
-// ---------------------------------------------------------------- Spotify-App-Modus
-// Der Song wird in der Spotify-App geöffnet. Webseiten dürfen andere Apps nur nach einem
-// Tipp öffnen, deshalb gibt es den grünen Knopf. Auf Android klappt es oft auch von selbst,
-// wenn der Scan kurz nach dem Tipp auf „Karte scannen“ fertig ist.
-
-let openedAt = 0;
-
-function prepareSpotifyLink() {
-  el.spOpen.href = spotifyTrackUrl(current.sp);
-  if (IS_MOBILE) { el.spOpen.removeAttribute('target'); el.spOpen.removeAttribute('rel'); }
-  else { el.spOpen.target = '_blank'; el.spOpen.rel = 'noopener'; }
-}
-
-function tryAutoOpen() {
-  if (!IS_ANDROID || !current) return;
-  openedAt = Date.now();
-  // Intent-Link: Wird er blockiert, bleibt die Seite einfach stehen und der Knopf hilft.
-  location.href = `intent://track/${current.sp}#Intent;scheme=spotify;package=com.spotify.music;end`;
-}
-
-el.spOpen.addEventListener('click', () => {
-  openedAt = Date.now();
-  setTimeout(() => { if (current && view === 'spotify') setView('external'); }, 400);
-});
-
-document.addEventListener('visibilitychange', () => {
-  // Seite wurde kurz nach dem Öffnen verlassen → Spotify ist aufgegangen
-  if (document.visibilityState === 'hidden' && view === 'spotify' && Date.now() - openedAt < 4000) setView('external');
-});
-
 async function onVinylClick() {
   sp.activateSdkElement();
-  if (!directMode()) {
-    if (!current) startScan();
-    else el.spOpen.click();
-    return;
-  }
-  if (!sp.isConfigured() || !sp.isLoggedIn()) { mainAction(); return; }
+  if (!ready()) { mainAction(); return; }
   if (!current) { startScan(); return; }
   switch (view) {
     case 'loading': return;
@@ -405,24 +365,10 @@ async function onVinylClick() {
 async function loadCard(raw) {
   hideAlert();
   hideReveal();
-  if (!directMode()) {
-    const card = await resolveCard(raw);
-    if (!card.sp) {
-      showAlert(`Karte Nr. ${card.k} steht nicht in songs.csv und enthält keinen Spotify-Link.`);
-      return;
-    }
-    stopPolling();
-    target = null;
-    current = { ...card, startPos: 0 };
-    prepareSpotifyLink();
-    setView('spotify');
-    tryAutoOpen();
-    return;
-  }
-  if (!sp.isConfigured() || !sp.isLoggedIn()) {
+  if (!ready()) {
     localStorage.setItem('jojade.pendingCard', JSON.stringify(raw));
-    refreshMain();
-    showAlert('Verbinde zuerst Spotify. Danach geht es mit dieser Karte weiter.');
+    setView('idle');
+    showAlert('Melde dich zuerst mit Spotify an. Danach geht es mit dieser Karte weiter.');
     return;
   }
   if (current && view === 'playing') pausePlayback();
@@ -442,55 +388,43 @@ async function loadCard(raw) {
 // ---------------------------------------------------------------- Anzeige
 
 const VIEWS = {
-  idle: { status: 'Scanne die erste Karte', label: 'Jojade', aria: 'Karte scannen' },
-  loading: { status: 'Song wird geladen …', label: '· · ·', aria: 'Song wird geladen' },
-  ready: { status: 'Tippe auf die Platte zum Abspielen', label: 'Bereit', aria: 'Abspielen' },
-  tap: { status: 'Tippe auf die Platte zum Abspielen', label: 'Tippen', aria: 'Abspielen' },
-  playing: { status: 'Läuft – welches Jahr?', label: '♪', aria: 'Pause' },
-  paused: { status: 'Pause – tippe auf die Platte', label: 'Pause', aria: 'Weiter abspielen' },
-  timeup: { status: 'Zeit um! Tippe zum Weiterhören', label: 'Stopp', aria: 'Weiter abspielen' },
-  ended: { status: 'Song zu Ende', label: 'Ende', aria: 'Nochmal abspielen' },
-  error: { status: 'Das hat nicht geklappt', label: '!', aria: 'Nochmal versuchen' },
-  spotify: { status: 'Tippe – der Song startet in Spotify', label: 'Spotify', aria: 'In Spotify abspielen' },
-  external: { status: 'Läuft in Spotify – Handy umdrehen!', label: '♪', aria: 'Nochmal in Spotify öffnen' },
+  idle: { kicker: 'Kölle Alaaf!', status: 'Scann die erste Karte', label: 'Alaaf', aria: 'Karte scannen' },
+  login: { kicker: 'Einmal anmelden', status: 'Verbinde dein Spotify-Konto', label: 'Login', aria: 'Mit Spotify verbinden' },
+  loading: { kicker: 'Momentchen', status: 'Der Song wird geladen …', label: '· · ·', aria: 'Song wird geladen' },
+  ready: { kicker: 'Bereit', status: 'Tipp auf die Platte', label: 'Start', aria: 'Abspielen' },
+  tap: { kicker: 'Fast geschafft', status: 'Tipp auf die Platte', label: 'Start', aria: 'Abspielen' },
+  playing: { kicker: 'Wat för e Johr?', status: 'Der Song läuft', label: '♪', aria: 'Pause' },
+  paused: { kicker: 'Pause', status: 'Tipp auf die Platte zum Weiterhören', label: 'Pause', aria: 'Weiter abspielen' },
+  timeup: { kicker: 'Zeit um!', status: 'Tipp auf die Platte zum Weiterhören', label: 'Stopp', aria: 'Weiter abspielen' },
+  ended: { kicker: 'Song zu Ende', status: 'Scann die nächste Karte', label: 'Ende', aria: 'Nochmal abspielen' },
+  error: { kicker: 'Oh je', status: 'Das hat nicht geklappt', label: '!', aria: 'Nochmal versuchen' },
 };
-const STATE_CLASS = { ready: 'tap', spotify: 'tap', external: 'playing' };
 
 function setView(v) {
+  if (v === 'idle' && !ready()) v = 'login';
   view = v;
   const cfg = VIEWS[v];
-  el.turntable.dataset.state = STATE_CLASS[v] || v;
-  let status = cfg.status;
-  if (v === 'idle' && directMode() && !sp.isConfigured()) status = 'Spotify ist noch nicht eingerichtet';
-  else if (v === 'idle' && directMode() && !sp.isLoggedIn()) status = 'Verbinde dein Spotify-Konto';
-  else if (v === 'playing' && target && target.type === 'remote') status = `Läuft auf „${target.name}“`;
-  el.status.textContent = status;
-  el.labelText.textContent = (v === 'playing' || v === 'external') && current && current.k ? 'Nr. ' + current.k : cfg.label;
+  el.turntable.dataset.state = v === 'ready' ? 'tap' : v;
+  el.kicker.textContent = cfg.kicker;
+  el.status.textContent = v === 'playing' && target && target.type === 'remote' ? `Läuft auf „${target.name}“` : cfg.status;
+  el.labelText.textContent = v === 'playing' && current && current.k ? 'Nr. ' + current.k : cfg.label;
   el.vinyl.setAttribute('aria-label', cfg.aria);
-  const appView = v === 'spotify' || v === 'external';
-  el.spOpen.hidden = !appView;
-  el.spOpen.classList.toggle('secondary', v === 'external');
-  el.spOpenText.textContent = v === 'external' ? 'Nochmal in Spotify öffnen' : 'In Spotify abspielen';
-  el.btnRestart.hidden = appView;
-  const info = current && current.info;
-  if (appView) el.controls.hidden = !(info && (info.titel || info.interpret || info.jahr));
-  else el.controls.hidden = !current || ['idle', 'loading', 'tap', 'ready', 'error'].includes(v);
+  el.controls.hidden = !current || ['idle', 'login', 'loading', 'tap', 'ready', 'error'].includes(v);
   if (v === 'playing') { startTick(); requestWakeLock(); }
   else if (v !== 'loading') clearInterval(tickTimer);
   refreshMain();
 }
 
-/** Hauptknopf unten: Einrichten → Verbinden → Scannen */
+/** Hauptknopf unten: Verbinden → Scannen */
 function refreshMain() {
-  if (directMode() && !sp.isConfigured()) el.btnScanText.textContent = 'Spotify einrichten';
-  else if (directMode() && !sp.isLoggedIn()) el.btnScanText.textContent = 'Mit Spotify verbinden';
+  if (!ready()) el.btnScanText.textContent = 'Mit Spotify verbinden';
   else el.btnScanText.textContent = current ? 'Nächste Karte' : 'Karte scannen';
 }
 
 function mainAction() {
   sp.activateSdkElement();
-  if (directMode() && !sp.isConfigured()) { openSheet('settings', { setup: true }); return; }
-  if (directMode() && !sp.isLoggedIn()) { sp.login().catch((e) => showAlert(e.message)); return; }
+  if (!sp.isConfigured()) { showAlert('Spotify ist nicht eingerichtet: In js/config.js fehlt die Client ID.'); return; }
+  if (!sp.isLoggedIn()) { sp.login().catch((e) => showAlert(e.message)); return; }
   startScan();
 }
 
@@ -535,6 +469,7 @@ async function showReveal() {
   $('#revealTitle').textContent = title;
   $('#revealNote').textContent = note;
   el.reveal.hidden = false;
+  confetti(el.reveal, 40);
 }
 function hideReveal() { el.reveal.hidden = true; resetRevealButton(); }
 
@@ -556,6 +491,35 @@ function toast(msg) {
   el.toast.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2800);
+}
+
+// ---------------------------------------------------------------- Konfetti
+
+const CONFETTI_COLORS = ['#d7001e', '#ffffff', '#f4b400', '#2f6fde', '#14a37f', '#d7001e'];
+function confetti(anchor, count = 60) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = (anchor || document.body).getBoundingClientRect();
+  const x0 = r.left + r.width / 2;
+  const y0 = r.top + Math.min(r.height / 2, 120);
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('i');
+    p.className = 'confetto';
+    p.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
+    p.style.left = x0 + 'px';
+    p.style.top = y0 + 'px';
+    if (i % 3 === 0) p.style.borderRadius = '50%';
+    document.body.append(p);
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 80 + Math.random() * 160;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist - 80;
+    const anim = p.animate([
+      { transform: 'translate(-50%, -50%) rotate(0deg)', opacity: 1 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${Math.random() * 540}deg)`, opacity: 1, offset: 0.55 },
+      { transform: `translate(calc(-50% + ${dx * 1.1}px), calc(-50% + ${dy + 260}px)) rotate(${Math.random() * 900}deg)`, opacity: 0 },
+    ], { duration: 1400 + Math.random() * 700, easing: 'cubic-bezier(.2,.7,.4,1)' });
+    anim.onfinish = () => p.remove();
+  }
 }
 
 // ---------------------------------------------------------------- Bildschirm anlassen
@@ -611,7 +575,7 @@ function cameraErrorText(e) {
 
 async function startScan() {
   if (!el.scanner.hidden) return;
-  if (directMode() && sp.isLoggedIn() && (settings.device === 'browser' || !settings.device)) startSdk().catch(() => {});
+  if (sp.isLoggedIn() && (settings.device === 'browser' || !settings.device)) startSdk().catch(() => {});
   if (current && view === 'playing') pausePlayback();
   el.scanner.hidden = false;
   history.pushState({ scanner: true }, '');
@@ -719,9 +683,6 @@ Object.values(sheets).forEach((d) => {
 
 function syncSettingsForm() {
   const f = sheets.settings;
-  f.querySelector(`input[name=playMode][value="${directMode() ? 'direct' : 'app'}"]`).checked = true;
-  $('#spBox').hidden = !directMode();
-  $('#directOpts').hidden = !directMode();
   f.querySelector(`input[name=startMode][value="${settings.startMode}"]`).checked = true;
   const stop = f.querySelector(`input[name=stopAfter][value="${settings.stopAfter}"]`);
   if (stop) stop.checked = true;
@@ -729,17 +690,6 @@ function syncSettingsForm() {
 }
 sheets.settings.addEventListener('change', (e) => {
   const t = e.target;
-  if (t.name === 'playMode') {
-    if (directMode() && current && view === 'playing') pausePlayback();
-    settings.playMode = t.value;
-    saveSettings();
-    renderSpotifySection();
-    if (!current) setView('idle');
-    else if (directMode()) { target = null; setView('ready'); }
-    else { stopPolling(); target = null; prepareSpotifyLink(); setView('spotify'); }
-    if (directMode() && sp.isLoggedIn()) { loadProfile(); if (settings.device === 'browser' || !settings.device) startSdk().catch(() => {}); }
-    return;
-  }
   if (t.name === 'startMode') settings.startMode = t.value;
   else if (t.name === 'stopAfter') settings.stopAfter = parseInt(t.value, 10) || 0;
   else if (t.name === 'autoplay') settings.autoplay = t.checked;
@@ -760,11 +710,6 @@ const spEl = {
   deviceField: $('#deviceField'),
   deviceList: $('#deviceList'),
   btnDevices: $('#btnDevices'),
-  setup: $('#setupBox'),
-  redirect: $('#redirectUri'),
-  copyRedirect: $('#copyRedirect'),
-  clientId: $('#clientIdInput'),
-  saveClientId: $('#saveClientId'),
 };
 
 const DEVICE_TYPES = { Smartphone: 'Handy', Computer: 'Computer', Speaker: 'Lautsprecher', TV: 'Fernseher', Tablet: 'Tablet', CastAudio: 'Cast-Lautsprecher', CastVideo: 'Chromecast', AVR: 'Receiver', STB: 'TV-Box', GameConsole: 'Spielkonsole', Automobile: 'Auto' };
@@ -775,30 +720,21 @@ async function loadProfile() {
   } catch (e) {
     profile = null;
     if (e.status === 403) showAlert(sp.explainError(e));
-    else if (e.status === 401 && !sp.isLoggedIn()) { refreshMain(); setView(view); }
+    else if (e.status === 401 && !sp.isLoggedIn()) setView(view);
   }
   return profile;
 }
 
 function renderSpotifySection(opts = {}) {
   syncSettingsForm();
-  spEl.redirect.textContent = sp.redirectUri();
-  spEl.clientId.value = sp.getClientId();
-  if (!sp.isConfigured()) {
-    spEl.status.textContent = 'Noch nicht eingerichtet';
-    spEl.connect.textContent = 'Einrichten';
-    spEl.deviceField.hidden = true;
-    spEl.setup.open = true;
-  } else if (!sp.isLoggedIn()) {
+  if (!sp.isLoggedIn()) {
     spEl.status.textContent = 'Nicht verbunden';
     spEl.connect.textContent = 'Verbinden';
     spEl.deviceField.hidden = true;
-    spEl.setup.open = !!opts.setup;
   } else {
     spEl.status.textContent = profile && profile.display_name ? `Verbunden als ${profile.display_name}` : 'Verbunden';
     spEl.connect.textContent = 'Abmelden';
     spEl.deviceField.hidden = false;
-    spEl.setup.open = false;
     renderDevices();
     refreshDevices();
   }
@@ -808,7 +744,7 @@ function renderSpotifySection(opts = {}) {
 function renderDevices() {
   const pref = settings.device;
   const prefId = pref && pref !== 'browser' ? pref.id : 'browser';
-  const rows = [{ id: 'browser', name: 'Dieses Handy (Browser)', sub: sp.sdkProblem || 'Spotify spielt direkt in dieser App' }];
+  const rows = [{ id: 'browser', name: 'Dieses Handy', sub: sp.sdkProblem || 'Der Song läuft direkt hier in der App' }];
   for (const d of deviceCache) {
     if (d.id === sdkDeviceId) continue;
     rows.push({ id: d.id, name: d.name, sub: (DEVICE_TYPES[d.type] || d.type) + (d.is_active ? ' · gerade aktiv' : '') });
@@ -827,7 +763,7 @@ function renderDevices() {
     input.dataset.name = r.name;
     input.checked = r.id === prefId;
     const span = document.createElement('span');
-    span.innerHTML = '<b></b><br><small></small>';
+    span.innerHTML = '<b></b><small></small>';
     span.querySelector('b').textContent = r.name;
     span.querySelector('small').textContent = r.sub;
     label.append(input, span);
@@ -852,7 +788,6 @@ async function refreshDevices() {
 
 spEl.btnDevices.addEventListener('click', refreshDevices);
 spEl.connect.addEventListener('click', () => {
-  if (!sp.isConfigured()) { spEl.setup.open = true; spEl.clientId.focus(); return; }
   if (!sp.isLoggedIn()) { sp.login().catch((e) => toast(e.message)); return; }
   if (confirm('Von Spotify abmelden?')) {
     sp.logout();
@@ -860,18 +795,6 @@ spEl.connect.addEventListener('click', () => {
     profile = null;
     location.reload();
   }
-});
-spEl.copyRedirect.addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(sp.redirectUri()); toast('Adresse kopiert'); }
-  catch { toast('Bitte von Hand markieren und kopieren'); }
-});
-spEl.saveClientId.addEventListener('click', () => {
-  const v = spEl.clientId.value.trim();
-  if (v && !/^[0-9a-f]{32}$/i.test(v)) { toast('Die Client ID hat 32 Zeichen (0–9, a–f).'); return; }
-  sp.setClientId(v);
-  toast(v ? 'Gespeichert. Jetzt mit Spotify verbinden.' : 'Client ID entfernt.');
-  renderSpotifySection();
-  setView(view);
 });
 
 // ---------------------------------------------------------------- Spieler & Tokens
@@ -885,7 +808,7 @@ const MODES = {
 };
 const MAX_TOKENS = 5;
 const WIN_CARDS = 10;
-let game = { mode: 'original', players: [{ name: 'Spieler 1', tokens: 2, cards: 1 }, { name: 'Spieler 2', tokens: 2, cards: 1 }] };
+let game = { mode: 'original', players: [{ name: 'Jeck 1', tokens: 2, cards: 1 }, { name: 'Jeck 2', tokens: 2, cards: 1 }] };
 try { const g = JSON.parse(localStorage.getItem(GAME_KEY) || 'null'); if (g && Array.isArray(g.players)) game = g; } catch { /* egal */ }
 const saveGame = () => localStorage.setItem(GAME_KEY, JSON.stringify(game));
 
@@ -921,13 +844,14 @@ playersEl.addEventListener('click', (e) => {
   if (!btn) return;
   const i = +btn.closest('.player').dataset.i;
   const p = game.players[i];
+  let won = false;
   switch (btn.dataset.act) {
     case 'tok-': p.tokens = Math.max(0, p.tokens - 1); break;
     case 'tok+': p.tokens = Math.min(MAX_TOKENS, p.tokens + 1); break;
     case 'card-': p.cards = Math.max(0, p.cards - 1); break;
     case 'card+':
       p.cards += 1;
-      if (p.cards === WIN_CARDS) toast(`🏆 ${p.name || 'Jemand'} hat gewonnen!`);
+      won = p.cards === WIN_CARDS;
       break;
     case 'del':
       if (game.players.length <= 1) return;
@@ -936,19 +860,23 @@ playersEl.addEventListener('click', (e) => {
   }
   saveGame();
   renderPlayers();
+  if (won) {
+    toast(`Alaaf! ${p.name || 'Jemand'} hat gewonnen!`);
+    confetti(playersEl.children[i] || playersEl, 90);
+  }
 });
 $('#btnAddPlayer').addEventListener('click', () => {
   if (game.mode === 'team') { toast('Im Team-Modus gibt es nur ein Team.'); return; }
-  game.players.push({ name: `Spieler ${game.players.length + 1}`, tokens: MODES[game.mode].tokens, cards: 1 });
+  game.players.push({ name: `Jeck ${game.players.length + 1}`, tokens: MODES[game.mode].tokens, cards: 1 });
   saveGame();
   renderPlayers();
   playersEl.lastElementChild?.querySelector('.pname')?.select();
 });
 function newGame() {
   const t = MODES[game.mode].tokens;
-  if (game.mode === 'team') game.players = [{ name: 'Team', tokens: t, cards: 1 }];
+  if (game.mode === 'team') game.players = [{ name: 'Die Jecken', tokens: t, cards: 1 }];
   else {
-    if (game.players.length === 1 && game.players[0].name === 'Team') game.players = [{ name: 'Spieler 1' }, { name: 'Spieler 2' }];
+    if (game.players.length === 1 && /^(Team|Die Jecken)$/.test(game.players[0].name)) game.players = [{ name: 'Jeck 1' }, { name: 'Jeck 2' }];
     game.players = game.players.map((p) => ({ name: p.name, tokens: t, cards: 1 }));
   }
   saveGame();
@@ -970,9 +898,9 @@ modeSelect.addEventListener('change', () => {
   const r = await sp.handleRedirect().catch((e) => ({ error: e.message }));
   if (r && r.error) showAlert(r.error);
   if (r && r.ok && r.returnTo) { location.replace(r.returnTo); return; }
-  refreshMain();
   setView('idle');
-  if (directMode() && sp.isLoggedIn()) {
+  if (r && r.ok) { toast('Kölle Alaaf! Spotify ist verbunden.'); confetti(el.turntable, 70); }
+  if (sp.isLoggedIn()) {
     loadProfile();
     if (settings.device === 'browser' || !settings.device) startSdk().catch(() => {});
     const pending = localStorage.getItem('jojade.pendingCard');
