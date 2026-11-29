@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#120e1f">
+  <title>Karten erstellen – Jojade</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/karten.css">
+  <script type="module" src="js/karten.js"></script>
+</head>
+<body>
+  <div class="screen">
+    <header class="head">
+      <a class="back" href="./">← Zur App</a>
+      <h1>Karten erstellen</h1>
+      <p class="sub">Trag deine Songs ein und druck die Karten. Vorne ist der QR-Code, hinten stehen Jahr, Titel und Interpret.</p>
+    </header>
+
+    <section class="panel steps">
+      <ol>
+        <li><b>Songs sammeln</b>: Am schnellsten mit einer eigenen Spotify-Playlist. Füg den Playlist-Link unten ein. Einzelne Songs gehen auch: In Spotify bei „Teilen → Link kopieren“.</li>
+        <li><b>Mit Spotify verbinden</b>, dann füllen sich Titel, Interpret und Jahr von selbst. Ohne Verbindung trägst du sie von Hand ein.</li>
+        <li><b>Jahr prüfen!</b> Spotify kennt nur das Jahr des Albums. Bei Best-of-Alben und Remaster-Versionen ist das oft zu spät. Gelb markierte Jahre solltest du nachschauen.</li>
+        <li><b>Drucken</b>: beidseitig, an der langen Kante spiegeln. Oder lade einzelne QR-Codes herunter und gestalte die Karten selbst.</li>
+      </ol>
+    </section>
+
+    <section class="panel sp-panel" id="spPanel">
+      <div class="sp-line">
+        <span class="sp-dot" id="spDot"></span>
+        <span id="spText">Nicht mit Spotify verbunden</span>
+        <button class="btn" id="btnSpotify" type="button">Mit Spotify verbinden</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Songs hinzufügen</h2>
+      <textarea id="bulkInput" rows="4" placeholder="https://open.spotify.com/playlist/…   (eigene Playlist)
+https://open.spotify.com/track/…   (ein Link pro Zeile)
+oder: 1985;Titel;Interpret;https://open.spotify.com/track/…"></textarea>
+      <div class="bar">
+        <button class="btn primary" id="btnBulkAdd" type="button">Hinzufügen</button>
+        <button class="btn" id="btnAddEmpty" type="button">+ Leere Zeile</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Deine Songs <span class="count" id="songCount"></span></h2>
+        <div class="bar">
+          <button class="btn" id="btnCheckAll" type="button">Alle prüfen &amp; ausfüllen</button>
+          <label class="btn" for="csvInput">CSV importieren</label>
+          <input type="file" id="csvInput" accept=".csv,text/csv,text/plain" hidden>
+          <button class="btn" id="btnExport" type="button">songs.csv speichern</button>
+          <button class="btn" id="btnLoadRepo" type="button">songs.csv von der Seite laden</button>
+          <button class="btn danger" id="btnClear" type="button">Alles löschen</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="songs">
+          <thead>
+            <tr>
+              <th class="c-nr">Nr</th>
+              <th class="c-year">Jahr</th>
+              <th>Titel</th>
+              <th>Interpret</th>
+              <th>Spotify-Link</th>
+              <th class="c-start" title="Startzeit in Sekunden oder mm:ss">Start</th>
+              <th class="c-status">Status</th>
+              <th class="c-act"><span class="sr">Aktionen</span></th>
+            </tr>
+          </thead>
+          <tbody id="songRows"></tbody>
+        </table>
+        <p class="empty" id="emptyHint">Noch keine Songs. Füg oben eine Playlist oder Song-Links ein.</p>
+      </div>
+      <p class="hint">Alles wird nur in diesem Browser gespeichert. Mit <b>songs.csv speichern</b> sicherst du die Liste. Lädst du die Datei ins GitHub-Repo hoch, kannst du später einen Song austauschen, ohne die Karte neu zu drucken: Die App schaut bei jeder Kartennummer zuerst in songs.csv nach.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Drucken</h2>
+      <div class="opts">
+        <label>Kartengröße
+          <select id="optSize">
+            <option value="55">5,5 cm</option>
+            <option value="60">6 cm</option>
+            <option value="65" selected>6,5 cm</option>
+            <option value="70">7 cm</option>
+          </select>
+        </label>
+        <label>Vorderseite
+          <select id="optFront">
+            <option value="dark" selected>Dunkel</option>
+            <option value="light">Hell (spart Tinte)</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="optMirror" checked> Rückseiten für beidseitigen Druck spiegeln</label>
+        <label class="check"><input type="checkbox" id="optCut" checked> Schnittlinien</label>
+        <label class="wide">App-Adresse im QR-Code
+          <input type="url" id="optBase" spellcheck="false">
+        </label>
+      </div>
+      <div class="bar">
+        <button class="btn primary" id="btnPrint" type="button">Karten drucken</button>
+      </div>
+      <h3 class="preview-title">Vorschau</h3>
+      <div class="preview" id="preview"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div id="printArea" class="print-area" aria-hidden="true"></div>
+</body>
+</html>

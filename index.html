@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#120e1f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Jojade">
+  <meta name="description" content="Musik-Zeitreise: Karte scannen, Song hören, Jahr erraten.">
+  <title>Jojade – Musik-Zeitreise</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <div class="bg" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header class="top">
+    <div class="brand"><span class="brand-disc" aria-hidden="true"></span><span>Jojade</span></div>
+    <nav class="top-actions">
+      <button class="icon-btn" data-open="players" aria-label="Spieler und Tokens">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.6 14.2c2.4-.3 4.3 1.2 4.9 4.3"/></svg>
+      </button>
+      <button class="icon-btn" data-open="rules" aria-label="Spielregeln">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h9.5L19 9v10.5H5z"/><path d="M14.5 4.5V9H19"/><path d="M8.5 13h7M8.5 16.5h5"/></svg>
+      </button>
+      <button class="icon-btn" data-open="settings" aria-label="Einstellungen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <main class="stage">
+    <div class="turntable" id="turntable" data-state="idle">
+      <div class="glow" aria-hidden="true"></div>
+      <button class="vinyl" id="vinyl" type="button" aria-label="Karte scannen">
+        <span class="spin" aria-hidden="true">
+          <span class="grooves"></span>
+          <span class="label"><span class="label-text" id="labelText">Jojade</span><span class="hole"></span></span>
+        </span>
+        <span class="sheen" aria-hidden="true"></span>
+        <span class="play-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></span>
+      </button>
+    </div>
+
+    <p class="status" id="status">Scanne die erste Karte</p>
+    <p class="time" id="time" aria-live="off"></p>
+
+    <div class="controls" id="controls" hidden>
+      <button class="chip" id="btnRestart" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/></svg>
+        Von vorn
+      </button>
+      <button class="chip" id="btnReveal" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>
+        <span>Lösung</span>
+      </button>
+    </div>
+
+    <div class="reveal" id="reveal" hidden>
+      <p class="reveal-artist" id="revealArtist"></p>
+      <p class="reveal-year" id="revealYear"></p>
+      <p class="reveal-title" id="revealTitle"></p>
+      <p class="reveal-note" id="revealNote"></p>
+    </div>
+
+    <div class="alert" id="alert" hidden>
+      <p id="alertText"></p>
+      <div class="alert-actions">
+        <button class="chip" id="alertRetry" type="button" hidden>Nochmal versuchen</button>
+        <button class="chip" id="alertDevices" type="button" hidden>Gerät wählen</button>
+        <a class="alert-link" id="alertLink" href="#" target="_blank" rel="noopener" hidden>In Spotify öffnen (zeigt den Titel)</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bottom">
+    <button class="primary" id="btnScan" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 8h3v3H8zM13 13h3v3h-3zM13 8h3M8 16h3"/></svg>
+      <span id="btnScanText">Karte scannen</span>
+    </button>
+    <a class="footer-link" href="karten.html">Eigene Karten erstellen →</a>
+  </footer>
+
+  <!-- Scanner -->
+  <section class="scanner" id="scanner" hidden aria-label="QR-Code scannen">
+    <video id="camera" playsinline muted></video>
+    <div class="scan-shade" aria-hidden="true"></div>
+    <div class="scan-frame" aria-hidden="true"><i></i><i></i><i></i><i></i><span class="scan-line"></span></div>
+    <p class="scan-hint" id="scanHint">Kamera wird gestartet …</p>
+    <div class="scan-actions">
+      <button class="ghost" id="btnTorch" type="button" hidden>Licht</button>
+      <label class="ghost" for="photoInput">Foto wählen</label>
+      <input type="file" accept="image/*" id="photoInput" hidden>
+      <button class="ghost" id="btnCloseScan" type="button">Abbrechen</button>
+    </div>
+    <details class="manual">
+      <summary>Code von Hand eingeben</summary>
+      <form id="manualForm">
+        <input id="manualInput" type="text" inputmode="url" autocomplete="off" placeholder="Karten-Link, Spotify-Link oder Nummer">
+        <button class="ghost" type="submit">OK</button>
+      </form>
+    </details>
+  </section>
+
+  <!-- Spielregeln -->
+  <dialog class="sheet" id="sheet-rules" aria-labelledby="rulesTitle">
+    <header class="sheet-head"><h2 id="rulesTitle">Spielregeln</h2><button class="icon-btn" data-close aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <div class="sheet-body prose">
+      <p class="lead">Hör den Song, schätz das Erscheinungsjahr und leg die Karte an die richtige Stelle deiner Zeitleiste. Wer zuerst <b>10 Karten</b> richtig liegen hat, gewinnt.</p>
+
+      <h3>Vorbereitung</h3>
+      <ul>
+        <li>Jede Person (oder jedes Team) bekommt <b>eine Startkarte</b> offen hingelegt, Jahr nach oben. Das ist der Anfang der eigenen Zeitleiste.</li>
+        <li>Jede Person bekommt <b>2 Tokens</b>. Du kannst sie in der App unter <i>Spieler</i> zählen.</li>
+        <li>Den Stapel mit der QR-Seite nach oben hinlegen.</li>
+        <li>Eine Person ist <b>DJ</b> und bedient das Handy. Der DJ kann fest bleiben oder jede Runde wechseln.</li>
+        <li>Wer anfängt: Jede Person zieht eine Karte, die älteste Jahreszahl beginnt. Danach geht es im Uhrzeigersinn weiter. Die gezogenen Karten kommen zurück in den Stapel.</li>
+      </ul>
+
+      <h3>Ein Zug</h3>
+      <ol>
+        <li>Der DJ scannt die oberste Karte. Der Song startet, Titel und Interpret bleiben geheim.</li>
+        <li>Die Person am Zug legt die Karte verdeckt an die Stelle ihrer Zeitleiste, an der sie das Jahr vermutet: davor, dazwischen oder danach.</li>
+        <li>Karte umdrehen. Liegt sie richtig, bleibt sie liegen. Liegt sie falsch, kommt sie weg.</li>
+        <li>Gleiches Jahr wie eine liegende Karte? Dann ist davor und danach beides richtig.</li>
+        <li>Die nächste Person ist dran.</li>
+      </ol>
+
+      <h3>Tokens</h3>
+      <ul>
+        <li><b>Verdienen:</b> Nennst du in deinem Zug Titel <i>und</i> Interpret richtig, bekommst du 1 Token, auch wenn die Karte am Ende falsch liegt. Mehr als 5 Tokens kann niemand haben.</li>
+        <li><b>Überspringen (1 Token):</b> Du kennst den Song gar nicht? Gib einen Token ab und scanne eine neue Karte.</li>
+        <li><b>„Jojade!“ rufen (1 Token):</b> Glaubst du, jemand anderes hat falsch gelegt, ruf „Jojade!“ und leg einen Token an die Stelle in <i>dessen</i> Zeitleiste, die du für richtig hältst. Hast du recht, kommt die Karte in deine eigene Zeitleiste. Wer zuerst ruft, legt zuerst. Auf jede Stelle passt nur ein Token. Liegst du falsch, ist dein Token weg.</li>
+        <li><b>Karte kaufen (3 Tokens):</b> Jederzeit erlaubt. Nimm die oberste Karte und leg sie ohne Raten an die richtige Stelle.</li>
+      </ul>
+
+      <h3>Varianten</h3>
+      <dl>
+        <dt>Original</dt><dd>Wie oben beschrieben. Start mit 2 Tokens.</dd>
+        <dt>Profi</dt><dd>Eine Karte zählt nur, wenn du zusätzlich Titel und Interpret richtig nennst. Start mit 5 Tokens, neue Tokens gibt es nicht.</dd>
+        <dt>Experte</dt><dd>Titel, Interpret <i>und</i> das genaue Jahr müssen stimmen. Start mit 3 Tokens, neue Tokens gibt es nicht.</dd>
+        <dt>Gemeinsam</dt><dd>Alle spielen als ein Team mit einer Zeitleiste und 5 Tokens. Jede falsch gelegte Karte kostet einen Token. Ihr gewinnt, wenn 10 Karten liegen, bevor die Tokens weg sind.</dd>
+      </dl>
+      <p>Die Stufen lassen sich mischen: Profis spielen Experte, Kinder Original. Wer es länger mag, spielt bis 15 Karten.</p>
+
+      <h3>Tipps</h3>
+      <ul>
+        <li>Leg das Handy mit dem Display nach unten hin. Sperrbildschirm und Benachrichtigungen können sonst den Songtitel zeigen.</li>
+        <li>Ein Bluetooth-Lautsprecher macht die Runde lauter.</li>
+        <li>Unter <i>Einstellungen</i> kannst du die Spielzeit pro Song begrenzen oder an einer zufälligen Stelle starten.</li>
+      </ul>
+    </div>
+  </dialog>
+
+  <!-- Einstellungen -->
+  <dialog class="sheet" id="sheet-settings" aria-labelledby="settingsTitle">
+    <header class="sheet-head"><h2 id="settingsTitle">Einstellungen</h2><button class="icon-btn" data-close aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <div class="sheet-body">
+      <section class="sp-box" id="spBox">
+        <div class="sp-row">
+          <span class="sp-logo" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7 9.5c3.5-1 7.3-.7 10.2 1M7.6 12.6c2.8-.8 5.9-.5 8.3.9M8.3 15.5c2.2-.6 4.4-.4 6.3.7"/></svg></span>
+          <div class="sp-text">
+            <b>Spotify</b>
+            <span class="muted small" id="spStatus">Nicht verbunden</span>
+          </div>
+          <button class="chip" id="spConnect" type="button">Verbinden</button>
+        </div>
+
+        <fieldset class="field devices" id="deviceField" hidden>
+          <legend>Musik läuft auf</legend>
+          <div id="deviceList"></div>
+          <button class="chip small-chip" id="btnDevices" type="button">Geräte suchen</button>
+          <p class="muted small">„Dieses Handy“ spielt direkt im Browser. Klappt das nicht, öffne die Spotify-App, tippe auf „Geräte suchen“ und wähl sie aus.</p>
+        </fieldset>
+
+        <details class="setup" id="setupBox">
+          <summary>Spotify einrichten (einmalig)</summary>
+          <ol class="setup-steps">
+            <li>Öffne <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> und melde dich mit deinem Spotify-Konto an. Das Konto braucht <b>Premium</b>.</li>
+            <li>Tippe auf <b>Create app</b>. Name und Beschreibung sind egal, z. B. „Jojade“.</li>
+            <li>Bei <b>Redirect URI</b> genau diese Adresse eintragen:
+              <div class="copy-row"><code id="redirectUri"></code><button class="chip small-chip" id="copyRedirect" type="button">Kopieren</button></div>
+            </li>
+            <li>Bei den APIs <b>Web API</b> und <b>Web Playback SDK</b> ankreuzen, Nutzungsbedingungen bestätigen, speichern.</li>
+            <li>Unter <b>User Management</b> alle Spotify-Konten eintragen, die die App benutzen (Name und E-Mail, höchstens 5).</li>
+            <li>Unter <b>Basic Information</b> die <b>Client ID</b> kopieren und hier einfügen:
+              <div class="copy-row"><input id="clientIdInput" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="32 Zeichen, z. B. 1a2b3c…"><button class="chip small-chip" id="saveClientId" type="button">Speichern</button></div>
+            </li>
+          </ol>
+        </details>
+      </section>
+
+      <fieldset class="field">
+        <legend>Startpunkt</legend>
+        <label class="opt"><input type="radio" name="startMode" value="card"><span>Wie auf der Karte <small>(Startzeit der Karte, sonst Anfang)</small></span></label>
+        <label class="opt"><input type="radio" name="startMode" value="zero"><span>Immer von vorn</span></label>
+        <label class="opt"><input type="radio" name="startMode" value="random"><span>Zufällige Stelle <small>(für Profis)</small></span></label>
+      </fieldset>
+      <fieldset class="field">
+        <legend>Automatisch stoppen nach</legend>
+        <div class="seg">
+          <label><input type="radio" name="stopAfter" value="0"><span>Nie</span></label>
+          <label><input type="radio" name="stopAfter" value="30"><span>30 s</span></label>
+          <label><input type="radio" name="stopAfter" value="60"><span>60 s</span></label>
+          <label><input type="radio" name="stopAfter" value="90"><span>90 s</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="field">
+        <legend>Nach dem Scannen</legend>
+        <label class="opt"><input type="checkbox" name="autoplay"><span>Song sofort abspielen</span></label>
+      </fieldset>
+      <p class="muted small">Die Musik kommt von Spotify. Ohne Internet geht es nicht. Blockiert das Handy den Ton, tippst du einmal auf die Platte.</p>
+    </div>
+  </dialog>
+
+  <!-- Spieler & Tokens -->
+  <dialog class="sheet" id="sheet-players" aria-labelledby="playersTitle">
+    <header class="sheet-head"><h2 id="playersTitle">Spieler &amp; Tokens</h2><button class="icon-btn" data-close aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <div class="sheet-body">
+      <div class="mode-row">
+        <label for="modeSelect">Variante</label>
+        <select id="modeSelect">
+          <option value="original">Original (2 Tokens)</option>
+          <option value="profi">Profi (5 Tokens)</option>
+          <option value="experte">Experte (3 Tokens)</option>
+          <option value="team">Gemeinsam (1 Team, 5 Tokens)</option>
+        </select>
+      </div>
+      <ul class="players" id="players"></ul>
+      <div class="row-actions">
+        <button class="chip" id="btnAddPlayer" type="button">+ Spieler</button>
+        <button class="chip" id="btnNewGame" type="button">Neues Spiel</button>
+      </div>
+      <p class="muted small">Ziel: 10 Karten in der Zeitleiste. Höchstens 5 Tokens pro Person.</p>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
