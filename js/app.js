@@ -1,6 +1,6 @@
-import { parseCard, parseSongsCsv, extractSpotifyId, parseTime, formatTime, spotifyTrackUrl, sleep } from './common.js?v=3';
-import * as sp from './spotify.js?v=3';
-import { Scanner, decodeImageFile } from './scanner.js?v=3';
+import { parseCard, parseSongsCsv, extractSpotifyId, parseTime, formatTime, spotifyTrackUrl, sleep } from './common.js?v=4';
+import * as sp from './spotify.js?v=4';
+import { Scanner, decodeImageFile } from './scanner.js?v=4';
 
 const $ = (s) => document.querySelector(s);
 const el = {
