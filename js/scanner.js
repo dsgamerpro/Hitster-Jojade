@@ -1,6 +1,6 @@
 // QR-Scanner: nutzt den eingebauten BarcodeDetector (z. B. Chrome/Android),
 // sonst jsQR als Fallback (z. B. iPhone/Safari).
-import { JSQR_URL, loadScript } from './common.js?v=7';
+import { JSQR_URL, loadScript } from './common.js?v=8';
 
 let decoderPromise = null;
 

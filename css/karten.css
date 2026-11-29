@@ -27,10 +27,24 @@ button, input, select, textarea { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
-.bunting {
-  height: 30px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='30'%3E%3Cpath d='M0 2.5 Q24 6 48 2.5' fill='none' stroke='%23b9aeb0' stroke-width='1.2'/%3E%3Cpath d='M3 3.4 L21 4.6 L12 24 Z' fill='%23d7001e'/%3E%3Cpath d='M27 4.6 L45 3.4 L36 24 Z' fill='%23ffffff' stroke='%23e9c9ce' stroke-width='1'/%3E%3C/svg%3E") repeat-x;
-  background-size: 48px 30px;
+.bunting { height: 36px; overflow: hidden; }
+.bunting svg { display: block; width: 100%; height: 36px; overflow: visible; stroke: none; fill: none; }
+.bunting .string { fill: none; stroke: #b9aeb0; stroke-width: 1.2; }
+.bunting .pennant {
+  stroke-linejoin: round;
+  transform-box: fill-box; transform-origin: 50% 0;
+  animation: flutter 2.8s ease-in-out infinite;
+}
+.bunting .pennant.red { fill: #d7001e; stroke: none; }
+.bunting .pennant.white { fill: #ffffff; stroke: #e9c9ce; stroke-width: 1; }
+.bunting .garland { animation: bob 5s ease-in-out infinite; }
+@keyframes flutter {
+  0%, 100% { transform: rotate(-7deg) skewX(3deg); }
+  50% { transform: rotate(7deg) skewX(-3deg); }
+}
+@keyframes bob { 50% { transform: translateY(1.5px); } }
+@media (prefers-reduced-motion: reduce) {
+  .bunting .pennant, .bunting .garland { animation: none; }
 }
 
 .screen { max-width: 1200px; margin: 0 auto; padding: 8px 16px 80px; }

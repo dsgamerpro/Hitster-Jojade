@@ -1,8 +1,8 @@
 import {
   appBaseUrl, buildCardUrl, extractSpotifyId, extractSpotifyPlaylistId, spotifyTrackUrl,
   parseSongsCsv, songsToCsv, loadScript, escapeHtml, QRGEN_URL,
-} from './common.js?v=7';
-import * as sp from './spotify.js?v=7';
+} from './common.js?v=8';
+import * as sp from './spotify.js?v=8';
 
 const $ = (s) => document.querySelector(s);
 const SONGS_KEY = 'jojade.songs';
