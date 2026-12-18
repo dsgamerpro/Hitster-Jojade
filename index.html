@@ -12,11 +12,11 @@
   <meta name="description" content="Jecke Hits – Jojade-Karneval Edition: Karte scannen, Song hören, Jahr erraten. Kölle Alaaf!">
   <title>Jecke Hits – Jojade-Karneval Edition</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg?v=9" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=9">
-  <link rel="stylesheet" href="css/app.css?v=9">
-  <script type="module" src="js/app.js?v=9"></script>
-  <script type="module" src="js/deko.js?v=9"></script>
+  <link rel="icon" href="icons/icon.svg?v=10" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=10">
+  <link rel="stylesheet" href="css/app.css?v=10">
+  <script type="module" src="js/app.js?v=10"></script>
+  <script type="module" src="js/deko.js?v=10"></script>
 </head>
 <body>
   <!-- Deko: Wimpelkette (wird von js/deko.js gebaut), Konfetti, Kölner Rhein-Panorama -->
@@ -54,6 +54,13 @@
       </button>
     </nav>
   </header>
+
+  <!-- Weihnachtsgruß: bleibt immer sichtbar, egal ob ein Song läuft -->
+  <p class="xmas">
+    <svg class="xmas-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l2.9 6.5 7.1.7-5.3 4.8 1.5 7L12 17.2 5.8 20.8l1.5-7L2 9l7.1-.7z"/></svg>
+    <span class="xmas-text"><span>Frohe Weihnachten</span> <b>Andrea und Klaus</b></span>
+    <svg class="xmas-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l2.9 6.5 7.1.7-5.3 4.8 1.5 7L12 17.2 5.8 20.8l1.5-7L2 9l7.1-.7z"/></svg>
+  </p>
 
   <main class="stage">
     <div class="turntable" id="turntable" data-state="idle">
@@ -122,6 +129,7 @@
   <section class="scanner" id="scanner" hidden aria-label="QR-Code scannen">
     <video id="camera" playsinline muted></video>
     <div class="scan-shade" aria-hidden="true"></div>
+    <p class="xmas xmas-scan" aria-hidden="true"><span class="xmas-text"><span>Frohe Weihnachten</span> <b>Andrea und Klaus</b></span></p>
     <div class="scan-frame" aria-hidden="true"><i></i><i></i><i></i><i></i><span class="scan-line"></span></div>
     <p class="scan-hint" id="scanHint">Kamera wird gestartet …</p>
     <div class="scan-actions">

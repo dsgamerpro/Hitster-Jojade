@@ -1,6 +1,6 @@
-import { parseCard, parseSongsCsv, extractSpotifyId, parseTime, formatTime, spotifyTrackUrl, sleep } from './common.js?v=9';
-import * as sp from './spotify.js?v=9';
-import { Scanner, decodeImageFile } from './scanner.js?v=9';
+import { parseCard, parseSongsCsv, extractSpotifyId, parseTime, formatTime, spotifyTrackUrl, sleep } from './common.js?v=10';
+import * as sp from './spotify.js?v=10';
+import { Scanner, decodeImageFile } from './scanner.js?v=10';
 
 const $ = (s) => document.querySelector(s);
 const el = {
@@ -470,6 +470,7 @@ async function showReveal() {
   $('#revealTitle').textContent = title;
   $('#revealNote').textContent = note;
   el.reveal.hidden = false;
+  el.reveal.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); // kleine Handys
   confetti(el.reveal, 40);
 }
 function hideReveal() { el.reveal.hidden = true; resetRevealButton(); }

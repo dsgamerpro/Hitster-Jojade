@@ -12,7 +12,7 @@
   --gold: #f4b400;
   --blue: #2f6fde;
   --green: #14a37f;
-  --disc: min(70vw, 40svh, 320px);
+  --disc: min(70vw, 36svh, 320px);
   --radius: 20px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -99,12 +99,29 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 }
 .icon-btn:active { transform: scale(0.94); }
 
+/* ---------- Weihnachtsgruß (dauerhaft sichtbar) ---------- */
+.xmas {
+  align-self: center; flex: none; display: flex; align-items: center; justify-content: center; gap: 12px;
+  width: min(420px, calc(100% - 32px)); margin: 12px auto 0; padding: 9px 30px 11px;
+  background: #0f6142; color: #fff; text-align: center;
+  /* Geschenkband mit eingeschnittenen Enden */
+  clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 50%, 100% 100%, 0 100%, 13px 50%);
+}
+.xmas-text { display: grid; line-height: 1.15; }
+.xmas-text span { font-weight: 700; font-size: 1.05rem; }
+.xmas-text b { font-family: var(--font-display); font-weight: 900; font-size: 1.6rem; letter-spacing: -0.01em; white-space: nowrap; }
+.xmas-star { width: 22px; height: 22px; fill: #ffd25e; stroke: none; flex: none; }
+body > .xmas { position: sticky; top: calc(6px + var(--safe-top)); z-index: 5; } /* bleibt auch beim Scrollen stehen */
+.xmas-scan { position: absolute; top: calc(14px + var(--safe-top)); left: 50%; transform: translateX(-50%); margin: 0; }
+
 /* ---------- Bühne / Plattenspieler ---------- */
 .stage {
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 10px 22px; gap: 4px; text-align: center;
+  padding: 22px 22px 10px; gap: 4px; text-align: center;
   overflow-x: clip;
 }
+/* Bei Lösung oder Hinweis wird die Platte kleiner, damit Gruß und Knopf im Bild bleiben */
+.stage:has(#reveal:not([hidden])), .stage:has(#alert:not([hidden])) { --disc: min(46vw, 24svh, 220px); }
 .turntable { position: relative; width: var(--disc); height: var(--disc); margin-bottom: 26px; }
 .turntable::before {
   content: ""; position: absolute; inset: -14px; border-radius: 50%;
@@ -381,7 +398,10 @@ dialog.sheet::backdrop { background: rgba(29, 26, 29, 0.35); backdrop-filter: bl
 }
 
 @media (max-height: 660px) {
-  :root { --disc: min(64vw, 36svh, 280px); }
+  :root { --disc: min(60vw, 31svh, 260px); }
+  .turntable { margin-bottom: 20px; }
+  .xmas { margin-top: 8px; padding-top: 6px; padding-bottom: 8px; }
+  .xmas-text b { font-size: 1.45rem; }
   .primary { height: 54px; }
   .status { font-size: 1.2rem; }
 }

@@ -1,8 +1,8 @@
 import {
   appBaseUrl, buildCardUrl, extractSpotifyId, extractSpotifyPlaylistId, spotifyTrackUrl,
   parseSongsCsv, songsToCsv, loadScript, escapeHtml, QRGEN_URL,
-} from './common.js?v=9';
-import * as sp from './spotify.js?v=9';
+} from './common.js?v=10';
+import * as sp from './spotify.js?v=10';
 
 const $ = (s) => document.querySelector(s);
 const SONGS_KEY = 'jojade.songs';
@@ -12,11 +12,14 @@ let songs = [];
 try { songs = JSON.parse(localStorage.getItem(SONGS_KEY) || '[]'); } catch { songs = []; }
 const saveSongs = () => localStorage.setItem(SONGS_KEY, JSON.stringify(songs));
 
-const printOpts = { size: 65, front: 'red', mirror: true, cut: true, base: appBaseUrl() };
+// method: 'duplex' = Drucker wendet selbst, 'manual' = von Hand wenden, 'fold' = falten und kleben
+const printOpts = { method: 'duplex', size: 65, front: 'red', cut: true, base: appBaseUrl() };
 try { Object.assign(printOpts, JSON.parse(localStorage.getItem(PRINT_KEY) || '{}')); } catch { /* egal */ }
 // Werte aus älteren Versionen umstellen
 if (!['red', 'white'].includes(printOpts.front)) printOpts.front = printOpts.front === 'light' ? 'white' : 'red';
+if (!['duplex', 'manual', 'fold'].includes(printOpts.method)) printOpts.method = 'duplex';
 delete printOpts.qr;
+delete printOpts.mirror;
 const savePrint = () => localStorage.setItem(PRINT_KEY, JSON.stringify(printOpts));
 
 const rowsEl = $('#songRows');
@@ -463,21 +466,38 @@ function fitClass(text, a, b) {
   return n > b ? ' xs' : n > a ? ' sm' : '';
 }
 
+// Verzierungen als echte Vektorgrafik: druckt scharf und bleibt auch gedreht (Falt-Karten) richtig.
+function frontDeco(red) {
+  const flag = red ? '#fff' : '#d7001e';
+  const dot = red ? '#fff' : '#d7001e';
+  const n = 7;
+  const w = 100 / n;
+  const flags = Array.from({ length: n }, (_, i) => `M${(i * w + 1).toFixed(2)} 1.2L${((i + 1) * w - 1).toFixed(2)} 1.2L${((i + 0.5) * w).toFixed(2)} 9.6Z`).join('');
+  const dots = [[12, 30, 1.3, dot], [88, 26, 1.3, '#f4b400'], [8, 78, 1.2, '#f4b400'], [92, 72, 1.2, dot]]
+    .map(([x, y, r, c]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join('');
+  const frame = red ? '' : '<rect x=".6" y=".6" width="98.8" height="98.8" rx="3.8" fill="none" stroke="#f0a3ae" stroke-width="1.2"/>';
+  return `<svg class="deco" viewBox="0 0 100 100" aria-hidden="true">${frame}<path d="M0 1.2H100" stroke="${flag}" stroke-width=".5" fill="none"/><path d="${flags}" fill="${flag}"/>${dots}</svg>`;
+}
+const BACK_DECO = `<svg class="deco" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="4" fill="#fff"/><path d="${
+  Array.from({ length: 10 }, (_, i) => `M${i * 10 + 2.5} 0h5v4h-5z`).join('')}" fill="#d7001e"/></svg>`;
+
+// Jede Karte hat außen einen weißen Rand. So fällt es nicht auf, wenn der Drucker
+// die Rückseite um ein bis zwei Millimeter versetzt, und das Schneiden ist einfacher.
 function frontCard(song) {
-  return `<div class="card front ${printOpts.front}" style="--c:${printOpts.size}mm">
+  return `<div class="card" style="--s:${printOpts.size}mm"><div class="face front ${printOpts.front}">${frontDeco(printOpts.front === 'red')}
     <div class="f-brand">JECKE HITS<small>JOJADE-KARNEVAL EDITION</small></div>
     <div class="f-qr">${qrSvg(cardUrl(song))}</div>
     <div class="f-nr">Nr. ${escapeHtml(song.nr)}</div>
-  </div>`;
+  </div></div>`;
 }
 
 function backCard(song) {
-  return `<div class="card back" style="--c:${printOpts.size}mm;--bg-card:${colorFor(song.jahr)}">
+  return `<div class="card" style="--s:${printOpts.size}mm"><div class="face back" style="--bg-card:${colorFor(song.jahr)}">${BACK_DECO}
     <div class="b-artist${fitClass(song.interpret, 26, 42)}">${escapeHtml(song.interpret)}</div>
     <div class="b-year">${escapeHtml(song.jahr || '????')}</div>
     <div class="b-title${fitClass(song.titel, 28, 46)}">${escapeHtml(song.titel)}</div>
-    <div class="b-nr">${escapeHtml(song.nr)}</div>
-  </div>`;
+    <div class="b-nr">Nr. ${escapeHtml(song.nr)}</div>
+  </div></div>`;
 }
 
 const printable = () => songs.filter((s) => extractSpotifyId(s.spotify));
@@ -488,53 +508,104 @@ function schedulePreview() {
   previewTimer = setTimeout(renderPreview, 400);
 }
 
-async function renderPreview() {
-  const box = $('#preview');
-  const list = printable().slice(0, 6);
-  if (!list.length) { box.innerHTML = '<p class="empty">Hier erscheinen die ersten Karten.</p>'; return; }
-  try { await ensureQr(); } catch { box.innerHTML = '<p class="empty">QR-Bibliothek konnte nicht geladen werden. Bist du online?</p>'; return; }
-  box.innerHTML = list.map((s) => `<div class="pair">${frontCard(s)}${backCard(s)}</div>`).join('');
+// Bedruckbare Fläche: A4 minus 6 mm Rand, 1 mm Sicherheit in der Höhe gegen leere Extraseiten
+const PAGE_W = 198;
+const PAGE_H = 284;
+const LABEL_H = 3;
+
+function layout() {
+  const { size, method } = printOpts;
+  const cols = Math.floor(PAGE_W / size);
+  const rows = Math.floor((PAGE_H - LABEL_H) / (method === 'fold' ? size * 2 : size));
+  return { size, cols, rows, per: cols * rows };
 }
 
-function buildSheets() {
-  const size = printOpts.size;
-  const cols = Math.max(1, Math.floor(196 / size));
-  const rows = Math.max(1, Math.floor(283 / size));
-  const per = cols * rows;
-  const list = printable();
-  const style = `grid-template-columns:repeat(${cols},${size}mm);grid-auto-rows:${size}mm;--c:${size}mm`;
+/** Alle Druckblätter: { front, back } bei beidseitigem Druck, { front } beim Falten. */
+function buildSheets(list) {
+  const { size, cols, per } = layout();
+  const fold = printOpts.method === 'fold';
+  const total = Math.ceil(list.length / per);
   const cut = printOpts.cut ? ' cut' : '';
-  const empty = `<div class="slot-empty" style="--c:${size}mm"></div>`;
-  let html = '';
+  const grid = `grid-template-columns:repeat(${cols},${size}mm);grid-auto-rows:${fold ? size * 2 : size}mm`;
+  const page = (cells, nr, label, cls) => `<section class="sheet ${cls}" style="${grid}">${cells}<p class="sheet-label">Blatt ${nr} von ${total}${label}</p></section>`;
+  const sheets = [];
   for (let p = 0; p < list.length; p += per) {
     const chunk = list.slice(p, p + per);
-    const usedRows = Math.ceil(chunk.length / cols);
+    const nr = p / per + 1;
+    if (fold) {
+      // Lösung oben auf dem Kopf, QR-Seite darunter: Nach dem Falten sitzen beide Rücken an Rücken.
+      const cells = chunk.map((s) => `<div class="strip">${backCard(s)}${frontCard(s)}</div>`).join('');
+      sheets.push({ front: page(cells, nr, '', 'fold' + cut) });
+      continue;
+    }
+    const rows = Math.ceil(chunk.length / cols);
+    const empty = `<div class="slot-empty" style="--s:${size}mm"></div>`;
     let front = '';
     let back = '';
-    for (let r = 0; r < usedRows; r++) {
+    for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const f = chunk[r * cols + c];
+        // Rückseite seitenverkehrt, passend zum Wenden entlang der langen Seite
+        const b = chunk[r * cols + (cols - 1 - c)];
         front += f ? frontCard(f) : empty;
-        const b = chunk[r * cols + (printOpts.mirror ? cols - 1 - c : c)];
         back += b ? backCard(b) : empty;
       }
     }
-    html += `<section class="sheet${cut}" style="${style}">${front}</section>`;
-    html += `<section class="sheet${cut}" style="${style}">${back}</section>`;
+    sheets.push({ front: page(front, nr, ' · Vorderseite', 'side-front' + cut), back: page(back, nr, ' · Rückseite', 'side-back') });
   }
-  return html;
+  return sheets;
 }
 
-$('#btnPrint').addEventListener('click', async () => {
-  const list = printable();
-  if (!list.length) { toast('Keine Songs mit Spotify-Link.'); return; }
-  const noYear = list.filter((s) => !/^\d{4}$/.test(s.jahr)).length;
-  if (noYear && !confirm(`${noYear} Karte(n) haben kein gültiges Jahr. Trotzdem drucken?`)) return;
-  const unsure = list.filter((s) => s.yearCheck).length;
-  if (unsure && !confirm(`${unsure} Jahr(e) stammen von Best-of- oder Remaster-Alben und sind evtl. falsch (gelb markiert). Trotzdem drucken?`)) return;
+function renderSheetInfo() {
+  const n = printable().length;
+  const { per, size } = layout();
+  const sheets = Math.ceil(n / per);
+  const cm = `${String(size / 10).replace('.', ',')} × ${String(size / 10).replace('.', ',')} cm`;
+  const amount = sheets === 1 ? '1 Blatt A4-Papier' : `${sheets} Blätter A4-Papier`;
+  $('#sheetInfo').innerHTML = n
+    ? `Deine Liste: <b>${n} ${n === 1 ? 'Karte' : 'Karten'}</b> auf <b>${amount}</b> (${per} Karten pro Blatt).`
+    : `Noch keine Karten. Füg oben zuerst deine Songs hinzu. Auf ein Blatt A4 passen ${per} Karten.`;
+  document.querySelectorAll('[data-v="size"]').forEach((e) => { e.textContent = cm; });
+  document.querySelectorAll('[data-v="sheets"]').forEach((e) => { e.textContent = n ? amount : 'genug A4-Papier'; });
+}
+
+/** Zeigt nur die Schritte, die zur gewählten Druckart gehören. */
+function showMethod() {
+  document.querySelectorAll('[data-for]').forEach((e) => { e.hidden = !e.dataset.for.split(' ').includes(printOpts.method); });
+  document.querySelectorAll('input[name=method]').forEach((i) => { i.checked = i.value === printOpts.method; });
+}
+
+async function renderPreview() {
+  renderSheetInfo();
+  const box = $('#sheetPreview');
+  const list = printable().slice(0, layout().per);
+  if (!list.length) { box.innerHTML = '<p class="empty">Hier erscheint dein erstes Blatt, sobald du Songs hinzugefügt hast.</p>'; return; }
+  try { await ensureQr(); } catch { box.innerHTML = '<p class="empty">QR-Bibliothek konnte nicht geladen werden. Bist du online?</p>'; return; }
+  const [first] = buildSheets(list);
+  const mini = (html, text) => `<figure><div class="mini"><div class="paper">${html}</div></div><figcaption>${text}</figcaption></figure>`;
+  box.innerHTML = first.back
+    ? mini(first.front, 'Vorderseite') + mini(first.back, 'Rückseite')
+    : mini(first.front, 'Nur eine Seite, danach falten');
+}
+
+async function printCards(scope, side) {
+  let list = printable();
+  if (!list.length) { toast('Füg zuerst Songs mit Spotify-Link hinzu.'); return; }
+  if (scope === 'test') list = list.slice(0, layout().per);
+  else if (side !== 'back') {
+    const noYear = list.filter((s) => !/^\d{4}$/.test(s.jahr)).length;
+    if (noYear && !confirm(`${noYear} Karte(n) haben kein gültiges Jahr. Trotzdem drucken?`)) return;
+    const unsure = list.filter((s) => s.yearCheck).length;
+    if (unsure && !confirm(`${unsure} Jahr(e) stammen von Best-of- oder Remaster-Alben und sind evtl. falsch (gelb markiert). Trotzdem drucken?`)) return;
+  }
   try { await ensureQr(); } catch { toast('QR-Bibliothek konnte nicht geladen werden.'); return; }
-  $('#printArea').innerHTML = buildSheets();
+  $('#printArea').innerHTML = buildSheets(list)
+    .map((s) => (side ? s[side] : s.front + (s.back || '')))
+    .join('');
   setTimeout(() => window.print(), 100);
+}
+document.querySelectorAll('[data-print]').forEach((btn) => {
+  btn.addEventListener('click', () => printCards(btn.dataset.print, btn.dataset.side));
 });
 
 // ---------------------------------------------------------------- Druck-Optionen
@@ -548,9 +619,17 @@ function bindOpt(sel, key, parse = (v) => v, prop = 'value') {
     renderPreview();
   });
 }
+document.querySelectorAll('input[name=method]').forEach((input) => {
+  input.addEventListener('change', () => {
+    printOpts.method = input.value;
+    savePrint();
+    showMethod();
+    renderPreview();
+  });
+});
+showMethod();
 bindOpt('#optSize', 'size', (v) => parseInt(v, 10));
 bindOpt('#optFront', 'front');
-bindOpt('#optMirror', 'mirror', Boolean, 'checked');
 bindOpt('#optCut', 'cut', Boolean, 'checked');
 bindOpt('#optBase', 'base', (v) => {
   let s = String(v || '').trim() || appBaseUrl();

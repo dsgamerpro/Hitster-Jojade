@@ -1,7 +1,7 @@
 // Spotify-Anbindung ohne eigenen Server: Login per Authorization Code + PKCE,
 // Web API für Wiedergabe und Songdaten, Web Playback SDK für Musik direkt im Browser.
-import { SPOTIFY_CLIENT_ID } from './config.js?v=9';
-import { loadScript, sleep } from './common.js?v=9';
+import { SPOTIFY_CLIENT_ID } from './config.js?v=10';
+import { loadScript, sleep } from './common.js?v=10';
 
 const LS_TOKEN = 'jojade.spotify.token';
 const LS_CLIENT = 'jojade.spotify.clientId';

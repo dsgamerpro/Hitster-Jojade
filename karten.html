@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fff8f1">
   <title>Karten erstellen – Jecke Hits</title>
-  <link rel="icon" href="icons/icon.svg?v=9" type="image/svg+xml">
-  <link rel="stylesheet" href="css/karten.css?v=9">
-  <script type="module" src="js/karten.js?v=9"></script>
-  <script type="module" src="js/deko.js?v=9"></script>
+  <link rel="icon" href="icons/icon.svg?v=10" type="image/svg+xml">
+  <link rel="stylesheet" href="css/karten.css?v=10">
+  <script type="module" src="js/karten.js?v=10"></script>
+  <script type="module" src="js/deko.js?v=10"></script>
 </head>
 <body>
   <div class="bunting" aria-hidden="true"></div>
   <div class="screen">
+    <p class="xmas"><span class="xmas-text"><span>Frohe Weihnachten</span> <b>Andrea und Klaus</b></span></p>
     <header class="head">
       <a class="back" href="./">← Zur App</a>
       <p class="eyebrow">Jecke Hits · Jojade-Karneval Edition</p>
@@ -24,7 +25,7 @@
       <ol>
         <li><b>Song-Links einfügen</b>: In Spotify bei einem Song „Teilen → Song-Link kopieren“. Schneller am Computer: In der Spotify-App alle Songs einer Playlist markieren (Strg/Cmd + A), kopieren (Strg/Cmd + C) und unten einfügen.</li>
         <li><b>Prüfen</b>: Titel, Interpret und Jahr werden vorgeschlagen, wenn Spotify verbunden ist. Das Jahr ist das Erscheinungsjahr des Songs, nicht das eines Best-of-Albums. Gelb markierte Jahre nachschauen.</li>
-        <li><b>Drucken</b>: beidseitig, an der langen Kante spiegeln. Oder einzelne QR-Codes herunterladen und die Karten selbst gestalten.</li>
+        <li><b>Drucken</b>: Jede Karte ist beidseitig, vorne der QR-Code und hinten die Lösung. Wie das genau geht, steht unten in der <a href="#drucken">Druckanleitung Schritt für Schritt</a>.</li>
         <li><b>Spielen</b>: Karte in der App „Jecke Hits“ scannen. Mit der normalen Handy-Kamera öffnet sich die App ebenfalls.</li>
       </ol>
     </section>
@@ -82,37 +83,210 @@ oder: 1985;Titel;Interpret;https://open.spotify.com/track/…"></textarea>
       <p class="hint">Alles wird nur in diesem Browser gespeichert. Mit <b>songs.csv speichern</b> sicherst du die Liste. Lädst du die Datei ins GitHub-Repo hoch, kannst du später einen Song austauschen, ohne die Karte neu zu drucken: Die App schaut bei jeder Kartennummer zuerst in songs.csv nach.</p>
     </section>
 
-    <section class="panel">
-      <h2>Drucken</h2>
-      <div class="opts">
-        <label>Kartengröße
-          <select id="optSize">
-            <option value="55">5,5 cm</option>
-            <option value="60">6 cm</option>
-            <option value="65" selected>6,5 cm</option>
-            <option value="70">7 cm</option>
-          </select>
-        </label>
-        <label>Vorderseite
-          <select id="optFront">
-            <option value="red" selected>Rot</option>
-            <option value="white">Weiß (spart Tinte)</option>
-          </select>
-        </label>
-        <label class="check"><input type="checkbox" id="optMirror" checked> Rückseiten für beidseitigen Druck spiegeln</label>
-        <label class="check"><input type="checkbox" id="optCut" checked> Schnittlinien</label>
-      </div>
+    <section class="panel print-guide" id="drucken">
+      <h2>Karten drucken: Schritt für Schritt</h2>
+      <p class="lead">Jede Karte hat zwei Seiten: <b>vorne</b> den QR-Code, <b>hinten</b> Jahr, Titel und Interpret. Druck am besten am <b>Computer mit Google Chrome</b>. Die Namen der Einstellungen unten stammen aus Chrome. Safari, Firefox und Handys halten sich nicht immer an die Maße.</p>
+      <p class="sheet-info" id="sheetInfo"></p>
+
+      <ol class="guide">
+        <li>
+          <h3>Material bereitlegen</h3>
+          <ul>
+            <li>Farbdrucker mit genug Tinte oder Toner</li>
+            <li data-for="duplex manual">Weißes, festes <b>A4-Papier mit 160 bis 200 g/m²</b>. Auf dünnerem Papier scheint das Jahr durch. Wie dickes Papier dein Drucker schafft, steht in seiner Anleitung.</li>
+            <li data-for="fold">Weißes <b>A4-Papier mit 100 bis 160 g/m²</b>. Durch das Falten wird jede Karte doppelt so dick.</li>
+            <li data-for="fold">Klebestift, dazu ein paar schwere Bücher zum Pressen</li>
+            <li>Schneidemaschine, oder Cuttermesser mit Metalllineal und Unterlage. Eine Schere geht auch.</li>
+          </ul>
+        </li>
+
+        <li>
+          <h3>Songs fertig machen</h3>
+          <p>Schau die Songliste oben noch einmal durch: Jeder Song braucht Jahr, Titel, Interpret und Spotify-Link. Prüf gelb markierte Jahre nach. Klick dann auf <b>songs.csv speichern</b>, damit deine Liste gesichert ist.</p>
+        </li>
+
+        <li>
+          <h3>Druckart auswählen</h3>
+          <div class="methods">
+            <label class="method"><input type="radio" name="method" value="duplex"><span><b>Automatisch beidseitig</b><small>Der Drucker wendet das Papier selbst (Duplex). Am einfachsten.</small></span></label>
+            <label class="method"><input type="radio" name="method" value="manual"><span><b>Papier von Hand wenden</b><small>Für Drucker ohne Duplex. Erst alle Vorderseiten, dann alle Rückseiten.</small></span></label>
+            <label class="method"><input type="radio" name="method" value="fold"><span><b>Falten und kleben</b><small>Geht mit jedem Drucker, und nichts kann verrutschen. Braucht mehr Papier.</small></span></label>
+          </div>
+          <p class="hint">Nicht sicher, ob dein Drucker Duplex kann? Klick in Schritt 5 auf den Druckknopf. Steht im Druckfenster unter „Weitere Einstellungen“ der Punkt <b>Beidseitig</b>, dann kann er es. Fehlt der Punkt, nimm eine der beiden anderen Druckarten.</p>
+        </li>
+
+        <li>
+          <h3>Größe und Aussehen festlegen</h3>
+          <div class="opts">
+            <label>Kartengröße
+              <select id="optSize">
+                <option value="55">5,5 × 5,5 cm</option>
+                <option value="60">6 × 6 cm</option>
+                <option value="65" selected>6,5 × 6,5 cm</option>
+                <option value="70">7 × 7 cm</option>
+              </select>
+            </label>
+            <label>Vorderseite
+              <select id="optFront">
+                <option value="red" selected>Rot</option>
+                <option value="white">Weiß (spart Tinte)</option>
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" id="optCut" checked> Schnittlinien drucken</label>
+          </div>
+          <p class="hint">Nimm für alle Karten dieselbe Größe, auch wenn du später welche nachdruckst.</p>
+          <h4>So sieht Blatt 1 aus</h4>
+          <div class="sheet-preview" id="sheetPreview"></div>
+          <p class="hint" data-for="duplex manual">Die Rückseite ist absichtlich seitenverkehrt angeordnet: Karte 1 liegt vorne links und hinten rechts. Nach dem Wenden liegen beide genau aufeinander.</p>
+          <p class="hint" data-for="fold">Die Lösung steht absichtlich auf dem Kopf. Nach dem Falten ist sie richtig herum.</p>
+        </li>
+
+        <li>
+          <h3>Erst ein Probeblatt drucken</h3>
+          <div data-for="manual">
+            <p><b>Vorher:</b> Zeichne auf das oberste leere Blatt im Papierfach mit Bleistift ein kleines Kreuz, auf die sichtbare Seite an die Kante, die zuerst in den Drucker läuft. So erkennst du gleich, wie herum das Papier wieder hinein muss.</p>
+          </div>
+          <div class="bar" data-for="duplex fold">
+            <button class="btn primary" data-print="test" type="button">Probeblatt drucken</button>
+          </div>
+          <div class="bar" data-for="manual">
+            <button class="btn primary" data-print="test" data-side="front" type="button">Probeblatt: 1. Vorderseite</button>
+          </div>
+
+          <p>Es öffnet sich das Druckfenster von Chrome. Stell dort alles so ein. Klapp dafür <b>Weitere Einstellungen</b> auf:</p>
+          <table class="settings">
+            <tbody>
+              <tr><th>Ziel</th><td>dein Drucker</td></tr>
+              <tr><th>Seiten</th><td>Alle</td></tr>
+              <tr><th>Farbe</th><td>Farbe</td></tr>
+              <tr><th>Papierformat</th><td>A4</td></tr>
+              <tr><th>Seiten pro Blatt</th><td>1</td></tr>
+              <tr><th>Ränder</th><td>Standard</td></tr>
+              <tr><th>Skalieren</th><td>Standard (also 100 %)</td></tr>
+              <tr data-for="duplex" class="key"><th>Beidseitig</th><td>Häkchen bei <b>Beidseitig drucken</b> setzen und darunter <b>Entlang der langen Seite wenden</b> auswählen</td></tr>
+              <tr data-for="manual fold" class="key"><th>Beidseitig</th><td>Häkchen bei „Beidseitig drucken“ <b>weglassen</b></td></tr>
+              <tr><th>Optionen</th><td><b>Kopf- und Fußzeilen</b> aus, <b>Hintergrundgrafiken</b> an</td></tr>
+            </tbody>
+          </table>
+          <p class="hint">Fehlt ein Punkt, ist das nicht schlimm: Chrome zeigt nur, was dein Drucker kann. Hat dein Drucker eine Einstellung für dickes Papier („Karton“ oder „Schweres Papier“), wähl sie aus. Du findest sie über „Über das Systemdialogfeld drucken“ oder am Drucker selbst.</p>
+
+          <div data-for="manual">
+            <p><b>Papier wenden:</b> Schau dir das Blatt mit der Vorderseite an. Wo ist dein Kreuz?</p>
+            <ul>
+              <li>Kreuz auf der <b>bedruckten</b> Seite: Leg das Blatt mit der bedruckten Seite <b>nach unten</b> wieder ein.</li>
+              <li>Kreuz auf der <b>leeren</b> Seite: Leg das Blatt mit der bedruckten Seite <b>nach oben</b> wieder ein.</li>
+              <li>In beiden Fällen muss <b>dieselbe Kante zuerst</b> in den Drucker wie beim ersten Mal, also die Kante, an der das Kreuz ist.</li>
+            </ul>
+            <p>Liegt das Blatt richtig im Fach? Dann druck die Rückseite mit denselben Einstellungen:</p>
+            <div class="bar"><button class="btn primary" data-print="test" data-side="back" type="button">Probeblatt: 2. Rückseite</button></div>
+          </div>
+        </li>
+
+        <li>
+          <h3>Probeblatt prüfen</h3>
+          <ul>
+            <li><b>Größe:</b> Miss eine Karte nach. Von Linie zu Linie müssen es genau <b data-v="size"></b> sein.</li>
+            <li data-for="duplex manual"><b>Vorder- und Rückseite:</b> Halt das Blatt gegen das Licht. Hinter jeder Karte muss die Rückseite mit <b>derselben Nummer</b> liegen: „Nr. 1“ vorne gehört zu „Nr. 1“ hinten unten rechts.</li>
+            <li data-for="duplex manual"><b>Richtung:</b> Dreh das Blatt wie eine Buchseite um. Die Schrift hinten muss richtig herum stehen.</li>
+            <li data-for="duplex manual"><b>Versatz:</b> Ein bis zwei Millimeter sind normal. Dafür hat jede Karte einen weißen Rand.</li>
+            <li data-for="fold"><b>Anordnung:</b> Unter jeder Lösung liegt die QR-Seite mit derselben Nummer, dazwischen ist die gestrichelte Faltlinie.</li>
+            <li><b>QR-Code:</b> Scann eine Karte in der App. Der richtige Song muss starten.</li>
+          </ul>
+          <p class="hint">Etwas stimmt nicht? Ganz unten stehen die häufigsten Probleme mit Lösung.</p>
+        </li>
+
+        <li>
+          <h3>Alle Karten drucken</h3>
+          <div class="bar" data-for="duplex fold">
+            <button class="btn primary" data-print="all" type="button">Alle Karten drucken</button>
+          </div>
+          <p data-for="manual">Leg <b data-v="sheets"></b> ein, nimm dieselben Einstellungen wie beim Probeblatt und druck zuerst die Vorderseiten:</p>
+          <div class="bar" data-for="manual">
+            <button class="btn primary" data-print="all" data-side="front" type="button">1. Alle Vorderseiten drucken</button>
+          </div>
+          <p data-for="duplex fold">Leg vorher <b data-v="sheets"></b> ein und nimm dieselben Einstellungen wie beim Probeblatt.</p>
+          <div data-for="manual">
+            <ul>
+              <li>Lass die Vorderseiten ein paar Minuten trocknen.</li>
+              <li>Unten auf jedem Blatt steht „Blatt 1“, „Blatt 2“ und so weiter. Sortier den Stapel so, dass der Drucker <b>Blatt 1 zuerst</b> einzieht. Bei den meisten Druckern ist das das oberste Blatt im Fach.</li>
+              <li>Leg den Stapel genauso herum ein wie beim Probeblatt und druck dann die Rückseiten:</li>
+            </ul>
+            <div class="bar"><button class="btn primary" data-print="all" data-side="back" type="button">2. Alle Rückseiten drucken</button></div>
+            <p>Kontrollier danach jedes Blatt: „Blatt 1 · Vorderseite“ und „Blatt 1 · Rückseite“ gehören zusammen.</p>
+          </div>
+          <p>Lass die Blätter vor dem Schneiden gut trocknen, bei Tintenstrahldruckern mindestens 15 Minuten.</p>
+        </li>
+
+        <li data-for="duplex manual">
+          <h3>Karten ausschneiden</h3>
+          <ul>
+            <li>Leg das Blatt mit der <b>QR-Seite nach oben</b>. Nur dort sind die Schnittlinien.</li>
+            <li>Schneid zuerst entlang der senkrechten Linien lange Streifen, dann die Streifen quer in einzelne Karten.</li>
+            <li>Schneid immer genau auf der Linie. Zwischen zwei Karten ist nur <b>ein</b> Schnitt nötig.</li>
+            <li>Schneid höchstens zwei Blätter auf einmal, sonst verrutschen sie.</li>
+          </ul>
+        </li>
+        <li data-for="fold">
+          <h3>Ausschneiden, falten, kleben</h3>
+          <ul>
+            <li>Schneid die <b>Doppelkarten</b> entlang der durchgezogenen Linien aus. Die <b>gestrichelte Linie nicht durchschneiden</b>, das ist die Faltlinie.</li>
+            <li>Fahr die Faltlinie mit einem Lineal und einer leeren Kugelschreibermine nach, dann knickt das Papier sauber.</li>
+            <li>Falte die Karte so, dass die <b>bedruckten Seiten außen</b> sind.</li>
+            <li>Streich eine Innenseite ganz mit Klebestift ein, auch die Ecken. Klapp die Karte zu und streich sie glatt.</li>
+            <li>Leg die Karten mindestens 30 Minuten unter schwere Bücher, damit sie sich nicht wellen.</li>
+          </ul>
+        </li>
+
+        <li>
+          <h3>Fertig: testen und mischen</h3>
+          <p>Scann ein paar Karten in der App. Läuft der Song, der hinten auf der Karte steht? Dann misch die Karten und leg den Stapel mit der <b>QR-Seite nach oben</b> hin. Viel Spaß!</p>
+          <p class="hint">Möchtest du die Karten schützen, nimm matte Hüllen oder matte Folie. Glänzende spiegeln beim Scannen.</p>
+        </li>
+      </ol>
+
+      <details class="help">
+        <summary>Kein Drucker? So geht es im Copyshop</summary>
+        <ol>
+          <li>Wähl oben <b>Automatisch beidseitig</b> und klick in Schritt 7 auf <b>Alle Karten drucken</b>.</li>
+          <li>Wähl im Druckfenster bei <b>Ziel</b> den Eintrag <b>Als PDF speichern</b>. Ränder auf <b>Standard</b>, Hintergrundgrafiken <b>an</b>.</li>
+          <li>Bring die PDF-Datei auf einem USB-Stick in den Copyshop oder schick sie hin.</li>
+          <li>Sag dort: „<b>A4, farbig, beidseitig, entlang der langen Seite gewendet, 100 % ohne Skalierung, matter Karton mit 250 bis 300 g/m²</b>“.</li>
+          <li>Lass auch dort zuerst ein Blatt zur Probe drucken und prüf es wie in Schritt 6.</li>
+        </ol>
+      </details>
+
+      <details class="help">
+        <summary>Etwas stimmt nicht? Probleme und Lösungen</summary>
+        <dl>
+          <dt data-for="duplex">Die Rückseiten stehen auf dem Kopf oder gehören zu anderen Karten</dt>
+          <dd data-for="duplex">Im Druckfenster ist „Entlang der kurzen Seite wenden“ eingestellt. Wähl <b>Entlang der langen Seite wenden</b>.</dd>
+          <dt data-for="manual">Die Rückseiten stehen auf dem Kopf</dt>
+          <dd data-for="manual">Das Blatt ging mit der falschen Kante zuerst hinein. Dreh es beim Einlegen um 180 Grad, ohne es zu wenden.</dd>
+          <dt data-for="manual">Vorder- und Rückseite sind auf derselben Seite gelandet</dt>
+          <dd data-for="manual">Das Blatt lag verkehrt herum im Fach. Leg es beim nächsten Mal mit der anderen Seite nach oben ein.</dd>
+          <dt data-for="manual">Die Nummern vorne und hinten passen nicht zusammen</dt>
+          <dd data-for="manual">Der Stapel war in der falschen Reihenfolge. Blatt 1 muss zuerst eingezogen werden. Vergleich die Blattnummern unten am Rand.</dd>
+          <dt data-for="duplex manual">Die Rückseite ist mehr als zwei Millimeter verschoben</dt>
+          <dd data-for="duplex manual">Schieb die Papierführungen im Fach eng an das Papier. Hilft das nicht, nimm die Druckart <b>Falten und kleben</b>.</dd>
+          <dt>Die Karten sind zu klein oder zu groß</dt>
+          <dd>Stell <b>Skalieren</b> auf Standard und das Papierformat auf A4. Schalt im Druckertreiber „An Seite anpassen“ aus.</dd>
+          <dt>Die Farben fehlen, alles ist weiß</dt>
+          <dd>Schalt <b>Hintergrundgrafiken</b> ein und stell Farbe auf „Farbe“.</dd>
+          <dt>Es kommen leere Seiten, oder Karten sind abgeschnitten</dt>
+          <dd>Stell die Ränder auf <b>Standard</b> und druck mit Google Chrome.</dd>
+          <dt>Das Jahr scheint durch</dt>
+          <dd>Das Papier ist zu dünn. Nimm mindestens 160 g/m² oder die Druckart <b>Falten und kleben</b>.</dd>
+          <dt>Der QR-Code wird nicht erkannt</dt>
+          <dd>Sorg für mehr Licht und halt die Karte ruhig. Ist der Druck blass oder streifig, reinige die Druckköpfe oder wähl eine bessere Druckqualität.</dd>
+        </dl>
+      </details>
+
       <details class="advanced">
         <summary>Erweitert</summary>
         <label class="wide">App-Adresse im QR-Code
           <input type="url" id="optBase" spellcheck="false">
         </label>
       </details>
-      <div class="bar">
-        <button class="btn primary" id="btnPrint" type="button">Karten drucken</button>
-      </div>
-      <h3 class="preview-title">Vorschau</h3>
-      <div class="preview" id="preview"></div>
     </section>
   </div>
 

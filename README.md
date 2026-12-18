@@ -33,9 +33,43 @@ Die App nutzt eine eigene Spotify-Developer-App. Die Client ID steht in [`js/con
 
 ## Karten erstellen
 
-1. Öffne `karten.html` und füge Spotify-Song-Links ein, einen pro Zeile. Am schnellsten geht es am Computer: In der Spotify-App alle Songs einer Playlist markieren (Strg/Cmd + A), kopieren (Strg/Cmd + C) und einfügen. Mit Spotify-Verbindung gehen auch Links zu eigenen Playlists.
-2. Titel, Interpret und Jahr werden vorgeschlagen. **Das Jahr prüfen:** Spotify kennt nur das Jahr des Albums, bei Best-of- und Remaster-Alben ist das oft zu spät. Diese Jahre sind gelb markiert.
-3. Drucken: beidseitig, an der langen Kante spiegeln. Die Vorderseite gibt es in Rot oder Weiß (spart Tinte). Oder QR-Codes einzeln herunterladen und die Karten selbst gestalten.
+1. Öffne https://dsgamerpro.github.io/Hitster-Jojade/karten.html am Computer, am besten mit Google Chrome.
+2. Füge Spotify-Song-Links ein, einen pro Zeile. Am schnellsten: In der Spotify-App alle Songs einer Playlist markieren (Strg/Cmd + A), kopieren (Strg/Cmd + C) und einfügen. Mit Spotify-Verbindung gehen auch Links zu eigenen Playlists.
+3. Titel, Interpret und Jahr werden mit Spotify-Verbindung vorgeschlagen, sonst nur der Titel. **Das Jahr prüfen:** Spotify kennt nur das Jahr des Albums, bei Best-of- und Remaster-Alben ist das oft zu spät. Diese Jahre sind gelb markiert.
+4. Mit **songs.csv speichern** die Liste sichern.
+
+## Karten drucken
+
+Jede Karte ist beidseitig: vorne der QR-Code, hinten Jahr, Titel und Interpret. Die vollständige Anleitung steht auf der Karten-Seite unter „Karten drucken: Schritt für Schritt“ und zeigt nur die Schritte, die zur gewählten Druckart passen. Hier die Kurzfassung:
+
+1. **Papier:** weißes A4-Papier mit 160 bis 200 g/m². Dünneres Papier lässt das Jahr durchscheinen. Für „Falten und kleben“ reichen 100 bis 160 g/m².
+2. **Druckart wählen:**
+
+   | Druckart | Für wen | So geht es |
+   |---|---|---|
+   | **Automatisch beidseitig** | Drucker mit Duplex | Der Drucker wendet das Papier selbst. |
+   | **Papier von Hand wenden** | Drucker ohne Duplex | Erst alle Vorderseiten drucken, Papier wenden, dann alle Rückseiten. |
+   | **Falten und kleben** | jeder Drucker | Beide Seiten stehen auf derselben Blattseite. Ausschneiden, an der gestrichelten Linie falten, zusammenkleben. |
+
+3. **Einstellungen im Druckfenster von Chrome** („Weitere Einstellungen“ aufklappen):
+
+   | Einstellung | Wert |
+   |---|---|
+   | Papierformat | A4 |
+   | Seiten pro Blatt | 1 |
+   | Ränder | Standard |
+   | Skalieren | Standard (100 %) |
+   | Beidseitig | nur bei „Automatisch beidseitig“: **Beidseitig drucken** an und **Entlang der langen Seite wenden** |
+   | Optionen | Kopf- und Fußzeilen aus, Hintergrundgrafiken an |
+
+4. **Probeblatt drucken** und prüfen: Karte nachmessen, Blatt gegen das Licht halten (gleiche Nummer vorne und hinten), einen QR-Code scannen.
+5. **Alle Karten drucken.** Unten auf jedem Blatt steht die Blattnummer.
+6. **Ausschneiden:** QR-Seite nach oben, entlang der Linien. Zwischen zwei Karten ist nur ein Schnitt nötig.
+7. **Testen:** ein paar Karten scannen und mit der Rückseite vergleichen.
+
+Im Copyshop: im Druckfenster als Ziel **Als PDF speichern** wählen und so bestellen: „A4, farbig, beidseitig, entlang der langen Seite gewendet, 100 % ohne Skalierung, matter Karton mit 250 bis 300 g/m²“.
+
+Die Rückseiten sind absichtlich seitenverkehrt angeordnet (Karte 1 vorne links, hinten rechts), damit sie nach dem Wenden genau hinter der Vorderseite liegen. Der weiße Rand jeder Karte gleicht kleinen Versatz im Drucker aus.
 
 ### Was in den QR-Codes steht
 
@@ -58,4 +92,4 @@ nr;jahr;titel;interpret;spotify;start
 
 Reine statische Seite ohne Server, gehostet über GitHub Pages aus dem Branch `main`. Spotify-Login per Authorization Code mit PKCE, Wiedergabe über die Spotify Web API und das Web Playback SDK. QR-Codes werden mit dem eingebauten `BarcodeDetector` gelesen, auf dem iPhone mit [jsQR](https://github.com/cozmo/jsQR). Die Karten-QR-Codes erzeugt [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator).
 
-GitHub Pages lässt Browser Dateien 10 Minuten zwischenspeichern. Deshalb hängt an allen CSS-, JS- und Icon-Verweisen eine Versionsnummer (`?v=9`). Bei jeder Änderung überall um eins erhöhen, dann laden Handys sofort die neuen Dateien.
+GitHub Pages lässt Browser Dateien 10 Minuten zwischenspeichern. Deshalb hängt an allen CSS-, JS- und Icon-Verweisen eine Versionsnummer (`?v=10`). Bei jeder Änderung überall um eins erhöhen, dann laden Handys sofort die neuen Dateien.
